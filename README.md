@@ -91,5 +91,5 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 ## 🏗️ Arquitectura del Sistema
 
 ### Arquitectura de Microservicios
-<img src="./assets/arch.gif" alt="Demo del Sistema" width="800"/>
+<img src="./assets/ArchSoftware_UNITEC.gif" alt="Demo del Sistema" width="800"/>
 
