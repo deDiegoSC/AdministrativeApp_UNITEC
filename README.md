@@ -105,7 +105,7 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 | **Asesor Técnico** | Johnny Tomás Astete Llerena | - | - |
 
 ### Universidad
-**Universidad Nacional de San Agustín de Arequipa**  
+**Universidad Tecnologica del Peru**  
 Facultad de Ingeniería - Ingeniería de Sistemas e Informática  
 Curso: Integrador 2 Sistemas  
 **Septiembre 2025**
