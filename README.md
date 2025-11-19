@@ -23,11 +23,6 @@
 - [Arquitectura del Sistema](#arquitectura-del-sistema)
 - [Tecnologías Utilizadas](#tecnologías-utilizadas)
 - [Requisitos Previos](#requisitos-previos)
-- [Instalación y Configuración](#instalación-y-configuración)
-- [Estructura del Proyecto](#estructura-del-proyecto)
-- [API Endpoints](#api-endpoints)
-- [Seguridad](#seguridad)
-- [Pruebas](#pruebas)
 - [Equipo de Desarrollo](#equipo-de-desarrollo)
 - [Licencia](#licencia)
 
@@ -87,6 +82,65 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 
 ### Arquitectura de Microservicios
 <img src="./assets/ArchSoftware_UNITEC.gif" alt="Demo del Sistema" width="800"/>
+
+### Comunicación entre Servicios
+- **Service Discovery**: Netflix Eureka
+- **Load Balancing**: Spring Cloud LoadBalancer
+- **API Gateway**: Spring Cloud Gateway
+- **Security**: OAuth2 Resource Server con JWT
+
+---
+
+## 🛠️ Tecnologías Utilizadas
+
+### Backend
+
+| Tecnología | Versión | Uso |
+|------------|---------|-----|
+| Java | 21 | Lenguaje principal |
+| Spring Boot | 3.5.7 | Framework backend |
+| Spring Cloud | 2025.0.0 | Microservicios |
+| Spring Security | 3.5.x | Autenticación OAuth2 |
+| Netflix Eureka | Latest | Service Discovery |
+| MySQL | 8.0 | Base de datos |
+| JPA/Hibernate | Latest | ORM |
+| Maven | Latest | Gestión de dependencias |
+
+### Frontend
+
+| Tecnología | Versión | Uso |
+|------------|---------|-----|
+| React | 18.3.1 | Framework UI |
+| Vite | 6.0 | Build tool |
+| Axios | Latest | HTTP Client |
+| React Router | Latest | Routing |
+| Tailwind CSS | Latest | Estilos |
+
+### Herramientas de Desarrollo
+
+- **Testing**: JUnit 5, Mockito, MockMvc
+- **Documentation**: Swagger/OpenAPI
+- **Version Control**: Git & GitHub
+- **IDE**: IntelliJ IDEA, VS Code
+
+---
+
+## 📦 Requisitos Previos
+
+Antes de comenzar, asegúrate de tener instalado:
+
+Java JDK 21+
+java -version
+
+Node.js 18+ y npm
+node -v
+npm -v
+
+MySQL 8.0+
+mysql --version
+
+Git
+git --version
 
 ---
 
