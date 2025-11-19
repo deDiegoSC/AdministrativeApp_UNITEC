@@ -93,3 +93,63 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 ### Arquitectura de Microservicios
 <img src="./assets/ArchSoftware_UNITEC.gif" alt="Demo del Sistema" width="800"/>
 
+---
+
+## 👥 Equipo de Desarrollo
+
+| Rol | Nombre | Email | GitHub |
+|-----|--------|-------|--------|
+| **Product Owner** | Richard Quispe Idme | - | - |
+| **Scrum Master** | Deyvi Molloco Quispe | - | [@deyvi](https://github.com/deyvi) |
+| **Developer** | Diego Elbert Soncco Calla | - | [@diego](https://github.com/diego) |
+| **Asesor Técnico** | Johnny Tomás Astete Llerena | - | - |
+
+### Universidad
+**Universidad Nacional de San Agustín de Arequipa**  
+Facultad de Ingeniería - Ingeniería de Sistemas e Informática  
+Curso: Integrador 2 Sistemas  
+**Septiembre 2025**
+
+---
+
+## 📊 Metodología
+
+El proyecto sigue la metodología **SCRUM** con:
+- 🔄 **Sprints de 2 semanas**
+- 📅 **Daily Standups**
+- 📈 **Sprint Reviews y Retrospectives**
+- 📋 **Product Backlog priorizado**
+
+---
+
+## 📝 Licencia
+
+Este proyecto está bajo la Licencia MIT. Ver el archivo [LICENSE](LICENSE) para más detalles.
+
+---
+
+## 📞 Contacto
+
+**UNITEC Topografía**  
+📍 Caylloma - Majes - Pedregal, Arequipa, Perú  
+📱 959 896 851  
+🆔 RUC: 10293356055
+
+---
+
+## 🙏 Agradecimientos
+
+- Universidad Nacional de San Agustín de Arequipa
+- UNITEC Topografía por facilitar el caso de estudio
+- Comunidad de Spring Boot y React
+
+---
+
+<div align="center">
+
+**⭐ Si este proyecto te fue útil, considera darle una estrella en GitHub ⭐**
+
+Hecho con ❤️ por el equipo de UNITEC
+
+</div>
+
