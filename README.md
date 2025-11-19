@@ -16,7 +16,7 @@
 
 ---
 
-## 📋 Tabla de Contenidos
+## Tabla de Contenidos
 
 - [Descripción del Proyecto](#descripción-del-proyecto)
 - [Características Principales](#características-principales)
@@ -33,15 +33,15 @@
 
 ---
 
-## 🎯 Descripción del Proyecto
+## Descripción del Proyecto
 
 Sistema web desarrollado para **UNITEC Topografía** (Unión de Técnicos en Topografía) que automatiza y optimiza los procesos administrativos de la empresa, incluyendo:
 
-- 📊 **Gestión de Ventas y Boletas**
-- 📅 **Programación de Citas a Campo**
-- 📦 **Control de Inventario**
-- 👥 **Administración de Clientes y Empleados**
-- 💰 **Reportes Financieros**
+- **Gestión de Ventas y Boletas**
+- **Programación de Citas a Campo**
+- **Control de Inventario**
+- **Administración de Clientes y Empleados**
+- **Reportes Financieros**
 
 ### Problemática Resuelta
 
@@ -53,35 +53,35 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 
 ---
 
-## ✨ Características Principales
+## Características Principales
 
-### 🔐 Autenticación y Autorización
+### Autenticación y Autorización
 - Login con **OAuth 2.0 + JWT**
 - Roles diferenciados: `ADMIN`, `BOSS`, `USER`
 - Recuperación de contraseña por correo electrónico
 
-### 👥 Gestión de Usuarios
+### Gestión de Usuarios
 - CRUD completo de clientes y empleados
 - Asignación de roles y permisos
 - Filtrado por tipo de rol (usuarios normales, admins, boss)
 
-### 💼 Punto de Venta
+### Punto de Venta
 - Registro de ventas en tiempo real
 - Generación automática de boletas
 - Control de inventario automático tras cada venta
 
-### 📅 Sistema de Citas
+### Sistema de Citas
 - Programación de citas a campo por parte de clientes
 - Aprobación y gestión por parte del topógrafo
 - Estados: `IN_REVIEW`, `APPROVED`, `PAID`, `COMPLETED`, `REJECTED`
 - Sistema de pago con código de verificación
 
-### 📦 Control de Inventario
+### Control de Inventario
 - Alertas de stock bajo
 - Actualización automática post-venta
 - Gestión de productos y recursos
 
-### 📊 Reportes Financieros
+### Reportes Financieros
 - Reportes diarios y mensuales
 - Exportación en PDF/Excel
 - Dashboard con métricas clave
