@@ -65,11 +65,6 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 - Asignación de roles y permisos
 - Filtrado por tipo de rol (usuarios normales, admins, boss)
 
-### Punto de Venta
-- Registro de ventas en tiempo real
-- Generación automática de boletas
-- Control de inventario automático tras cada venta
-
 ### Sistema de Citas
 - Programación de citas a campo por parte de clientes
 - Aprobación y gestión por parte del topógrafo
@@ -139,7 +134,7 @@ Este proyecto está bajo la Licencia MIT. Ver el archivo [LICENSE](LICENSE) para
 
 ## 🙏 Agradecimientos
 
-- Universidad Nacional de San Agustín de Arequipa
+- Universidad Tecnologica del Peru - Sede Arequipa
 - UNITEC Topografía por facilitar el caso de estudio
 - Comunidad de Spring Boot y React
 
