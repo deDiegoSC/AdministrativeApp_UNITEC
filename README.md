@@ -100,8 +100,8 @@ La empresa enfrentaba dificultades operativas debido a procesos manuales que gen
 | Rol | Nombre | Email | GitHub |
 |-----|--------|-------|--------|
 | **Product Owner** | Richard Quispe Idme | - | - |
-| **Scrum Master** | Deyvi Molloco Quispe | - | [@deyvi](https://github.com/deyvi) |
-| **Developer** | Diego Elbert Soncco Calla | - | [@diego](https://github.com/diego) |
+| **Scrum Master** | Deyvi Molloco Quispe | - | [@deyviM1230](https://github.com/deyviM1230) |
+| **Developer** | Diego Elbert Soncco Calla | - | [@deDiegoSC](https://github.com/deDiegoSC) |
 | **Asesor Técnico** | Johnny Tomás Astete Llerena | - | - |
 
 ### Universidad
