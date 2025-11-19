@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERP VerdeTech</title>
+  <style>
+  :root {
+    --primary: #2C4A7D;
+    --success: #2F6B42;
+    --warning: #D97706;
+    --bg:      #E2E8F0;
+    --text:    #1a1a1a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+
+  .btn {
+    padding: 0.7rem 1.4rem;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .btn-primary   { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #3A5A8C; }
+
+  .btn-success   { background: var(--success); color: white; }
+  .btn-success:hover { background: #3A7A50; }
+
+  .btn-warning   { background: var(--warning); color: white; }
+  .btn-warning:hover { background: #E68A00; }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    border: 1px solid #e5e7eb;
+  }
+</style>
+</head>
+<body>
+
+  <header class="header">
+    <h1>ERP VerdeTech</h1>
+    <button class="btn btn-alert">3 <span class="badge">!</span></button>
+  </header>
+
+  <main class="card">
+    <h2>Dashboard de Ventas</h2>
+    <p>Estado actual del sistema: <strong style="color:var(--forest)">Operativo</strong></p>
+    <button class="btn btn-primary">Nuevo Pedido</button>
+    <button class="btn btn-success">Aprobar Factura</button>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,252 @@
+/* src/index.css */
+
+/* 1. Define tus colores personalizados como variables CSS */
+:root {
+  --unitec-azul-zafiro: #233F89;
+  --unitec-verde-bosque: #6E895C;
+  --unitec-gris-claro: #BDBDBA;
+  --unitec-naranja-ladrillo: #E8765A;
+  
+  /* Un gris más oscuro para texto, mejora el contraste */
+  --unitec-texto: #212529; 
+}
+
+/* 2. Configura el fondo principal y el color de texto */
+body {
+  /* Usamos el Gris Claro para el fondo, como pediste. */
+  /* Si prefieres fondo blanco, puedes cambiar esto a #FFFFFF */
+  background-color: var(--unitec-gris-claro); 
+  color: var(--unitec-texto);
+}
+
+/* 3. Clases de utilidad para FONDOS */
+
+.bg-unitec-primary {
+  background-color: var(--unitec-azul-zafiro) !important;
+}
+.bg-unitec-accent {
+  background-color: var(--unitec-naranja-ladrillo) !important;
+}
+.bg-unitec-gris-claro {
+  background-color: var(--unitec-gris-claro) !important;
+}
+
+/* 4. Clases de utilidad para TEXTO */
+.text-unitec-primary {
+  color: var(--unitec-azul-zafiro) !important;
+}
+.text-unitec-accent {
+  color: var(--unitec-naranja-ladrillo) !important;
+}
+.text-unitec-success {
+  color: var(--unitec-verde-bosque) !important;
+}
+.text-dark-unitec{
+  color: #212529;
+}
+.text-stroke-black {
+  /* Ancho del borde */
+  -webkit-text-stroke-width: 1px;
+  /* Color del borde */
+  -webkit-text-stroke-color: black;
+}
+
+/* 5. Botón de Acción Principal (Naranja Ladrillo) */
+.btn-unitec-cta {
+  background-color: var(--unitec-naranja-ladrillo);
+  color: #FFFFFF;
+  border: 1px solid var(--unitec-naranja-ladrillo);
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+.btn-unitec-cta:hover {
+  background-color: #d16a50; /* Un poco más oscuro */
+  color: #FFFFFF;
+  border-color: #d16a50;
+}
+
+/* 6. Botón Primario (Azul Zafiro) */
+.btn-unitec-primary {
+  background-color: var(--unitec-azul-zafiro);
+  color: #FFFFFF;
+  border: 1px solid var(--unitec-azul-zafiro);
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+.btn-unitec-primary:hover {
+  background-color: #37432e; /* Un poco más oscuro */
+  color: #FFFFFF;
+  border-color: #37432e;
+}
+
+/* 7. Clases personalizadas para el Navbar (Azul Zafiro) */
+.navbar-unitec {
+  background-color: var(--unitec-azul-zafiro);
+}
+/* 8. Botón Verde (Bosque) - ¡NUEVO! */
+.btn-unitec-success {
+  background-color: var(--unitec-verde-bosque);
+  color: #FFFFFF;
+  border: 1px solid var(--unitec-verde-bosque);
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+
+.btn-unitec-success:hover {
+  background-color: #5a704b; /* Un poco más oscuro */
+  color: #FFFFFF;
+  border-color: #5a704b;
+}
+.navbar-unitec .navbar-brand,
+.navbar-unitec .nav-link {
+  color: #FFFFFF !important;
+}
+
+.navbar-unitec .navbar-brand:hover,
+.navbar-unitec .nav-link:hover {
+  color: #f0f0f0 !important; /* Un blanco más suave al pasar el mouse */
+}
+
+/* Botón de acceso (Naranja Ladrillo) */
+.navbar-unitec .btn-unitec-nav-cta {
+  background-color: var(--unitec-naranja-ladrillo);
+  color: #FFFFFF;
+  border: none;
+}
+.navbar-unitec .btn-unitec-nav-cta:hover {
+  background-color: #d16a50;
+}
+.nav-link-hover-rect {
+  /* Le damos bordes redondeados y padding */
+  border-radius: 6px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  
+  /* Hacemos que el cambio de color sea suave */
+  transition: background-color 0.2s ease-in-out;
+}
+
+.nav-link-hover-rect:hover {
+  /* Este es el "negro más claro". 
+     Es un negro con 20% de opacidad, 
+     que se verá como un gris oscuro sobre tu fondo azul.
+  */
+  background-color: rgba(255, 255, 255, 0.1);
+}
+/* 13. Estilos para el Navbar de Rectángulos */
+
+/* Asegura que los enlaces ocupen toda la altura */
+.nav-rect-item {
+  display: flex; /* Usamos flex para que el <a> interior se estire */
+  align-items: stretch; /* Estira el <a> a toda la altura */
+}
+
+/* El enlace (<a> o <Link>) se estira y centra */
+.nav-rect-item .nav-link,
+.nav-rect-item .btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%; /* Ocupa todo el espacio de su <li> */
+  height: 100%; /* Ocupa toda la altura */
+  border-left: 1px solid rgba(255, 255, 255, 0.74); /* Borde separador */
+  border-radius: 0; /* Quita cualquier borde redondeado */
+  transition: background-color 0.2s ease;
+}
+
+/* El logo (primer "rectángulo") */
+.nav-rect-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem; /* Padding para el logo */
+}
+
+/* Efecto hover (el que ya tenías) */
+.nav-rect-item .nav-link:hover,
+.nav-rect-item .btn:hover {
+  background-color: rgba(255, 255, 255, 0.281);
+}
+/* 14. Estilos para el Sidebar de Rectángulos (Vertical) */
+
+/* El contenedor del item */
+.nav-rect-vertical {
+  display: flex;
+  width: 100%;
+  /* En lugar de borde izquierdo, usamos borde inferior para separar verticalmente */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.507); 
+}
+
+/* El enlace dentro del item */
+.nav-rect-vertical .nav-link {
+  display: flex;
+  align-items: center; /* Centrado verticalmente */
+  width: 100%;
+  height: 100%; /* Ocupa toda la altura disponible del li */
+  padding-left: 2rem; /* Un poco de sangría para el texto */
+  border-radius: 0; /* Sin bordes redondos */
+  transition: background-color 0.2s ease;
+}
+
+/* Efecto Hover (Iluminar rectángulo) */
+.nav-rect-vertical .nav-link:hover,
+.nav-rect-vertical .nav-link.active { /* También iluminamos el activo */
+  background-color: rgba(255, 255, 255, 0.342);
+  color: white !important;
+}
+
+/* Estilo especial para el Header y Footer del Sidebar */
+.sidebar-rect-header,
+.sidebar-rect-footer {
+  border-bottom: 1px solid rgb(255, 255, 255);
+  padding: 1.5rem;
+}
+/* Esto cambia el color del texto de ayuda dentro de los inputs */
+::placeholder {
+  color: rgba(255, 255, 255, 0.7) !important; /* Blanco con 70% opacidad */
+  opacity: 1; /* Firefox */
+}
+/* Cambiar color de iconos de calendario y reloj a blanco */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1); /* Invierte el color: Negro -> Blanco */
+  cursor: pointer;
+}
+/* --- ANIMACIÓN DE FONDO CON MÚLTIPLES IMÁGENES --- */
+
+/* Define las imágenes que se usarán */
+/* --- Animación para 4 Imágenes --- */
+@keyframes loginSlide4 {
+  /* Imagen 1 (Del 0% al 20%) */
+  0%, 20% {
+    background-image: var(--img1);
+  }
+  /* Imagen 2 (Del 25% al 45%) */
+  25%, 45% {
+    background-image: var(--img2);
+  }
+  /* Imagen 3 (Del 50% al 70%) */
+  50%, 70% {
+    background-image: var(--img3);
+  }
+  /* Imagen 4 (Del 75% al 95%) */
+  75%, 95% {
+    background-image: var(--img4);
+  }
+  /* Vuelta a Imagen 1 (100%) para cerrar el ciclo suavemente */
+  100% {
+    background-image: var(--img1);
+  }
+}
+
+.login-animated-bg {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  
+  /* Aumentamos el tiempo a 20s para que cada imagen se vea 5 segundos */
+  animation: loginSlide4 20s infinite ease-in-out;
+  
+  transition: background-image 1s ease-in-out;
+}
