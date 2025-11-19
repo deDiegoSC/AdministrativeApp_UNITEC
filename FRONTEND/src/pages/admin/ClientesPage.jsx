@@ -6,10 +6,11 @@ import { getAllUsers, createUser, updateUser, deleteUser } from '../../services/
 const emptyForm = {
   id: null,
   name: '',
-  ruc: '',
-  phone: '',
+  dni: '',
   email: '',
-  role: 'CLIENT' // Rol fijo para clientes
+  enabled:true ,
+  dateC:'',
+  phone: ''
 };
 
 export default function ClientesPage() {
@@ -153,8 +154,8 @@ export default function ClientesPage() {
                 </tr>
               </thead>
               <tbody className='fw-light fs-5'>
-                {clientes.length > 0 ? (
-                  clientes.map((cliente) => (
+                
+                  {clientes.map((cliente) => (
                     <tr key={cliente.id}>
                       <td>{cliente.name}</td>
                       <td>{cliente.ruc}</td>
@@ -173,12 +174,8 @@ export default function ClientesPage() {
                         </button>
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="6" className="text-center py-4">No se encontraron clientes.</td>
-                  </tr>
-                )}
+                  ))}
+                
               </tbody>
             </table>
           </div>
