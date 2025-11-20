@@ -1,9 +1,10 @@
 package com.unitec.user_service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.unitec.user_service.entities.Role;
-import com.unitec.user_service.entities.User;
-import com.unitec.user_service.repositories.RoleRepository;
+import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserResponseDTO;
+import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,14 +13,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.Arrays;
-
 import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,59 +40,38 @@ class UserServiceIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
-    @Autowired
-    private RoleRepository roleRepository;
-
-    private Role roleUser;
-    private Role roleAdmin;
-
     @BeforeEach
     void setUp() {
-        // Limpiar base de datos
         userRepository.deleteAll();
-        roleRepository.deleteAll();
-
-        // Crear roles
-        roleUser = roleRepository.save(Role.builder()
-                .name("ROLE_USER")
-                .build());
-
-        roleAdmin = roleRepository.save(Role.builder()
-                .name("ROLE_ADMIN")
-                .build());
-
-        Role roleBoss = roleRepository.save(Role.builder()
-                .name("ROLE_BOSS")
-                .build());
     }
 
     @Test
+    @WithMockUser
     @DisplayName("Flujo completo: Crear, Actualizar, Buscar y Eliminar usuario")
     void testCompleteUserLifecycle() throws Exception {
         // 1. Crear usuario
-        User newUser = User.builder()
-                .name("Carlos Martinez")
-                .dni("11223344")
-                .email("carlos@test.com")
-                .password("password123")
-                .phone("555-5555")
-                .admin(false)
-                .boss(false)
-                .dateC(LocalDate.now())
-                .build();
+        UserDTO newUser = new UserDTO();
+        newUser.setName("Carlos Martinez");
+        newUser.setDni("11223344");
+        newUser.setEmail("carlos@test.com");
+        newUser.setPassword("password123");
+        newUser.setPhone("555-5555");
+        newUser.setRole(ERole.USER);
 
         String createResponse = mockMvc.perform(post("/")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(newUser)))
                 .andDo(print())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name", is("Carlos Martinez")))
                 .andExpect(jsonPath("$.email", is("carlos@test.com")))
+                .andExpect(jsonPath("$.role", is("USER")))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
-        User createdUser = objectMapper.readValue(createResponse, User.class);
+        UserResponseDTO createdUser = objectMapper.readValue(createResponse, UserResponseDTO.class);
         Long userId = createdUser.getId();
 
         // 2. Buscar por ID
@@ -108,14 +87,12 @@ class UserServiceIntegrationTest {
                 .andExpect(jsonPath("$.dni", is("11223344")));
 
         // 4. Actualizar usuario
-        User updateData = User.builder()
-                .name("Carlos Martinez Actualizado")
-                .email("carlos@test.com")
-                .phone("555-9999")
-                .enabled(true)
-                .build();
+        UserUpdateDTO updateData = new UserUpdateDTO();
+        updateData.setName("Carlos Martinez Actualizado");
+        updateData.setPhone("555-9999");
 
         mockMvc.perform(put("/{id}", userId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateData)))
                 .andDo(print())
@@ -123,7 +100,8 @@ class UserServiceIntegrationTest {
                 .andExpect(jsonPath("$.name", is("Carlos Martinez Actualizado")));
 
         // 5. Eliminar usuario
-        mockMvc.perform(delete("/{id}", userId))
+        mockMvc.perform(delete("/{id}", userId)
+                        .with(csrf()))
                 .andDo(print())
                 .andExpect(status().isNoContent());
 
@@ -134,70 +112,72 @@ class UserServiceIntegrationTest {
     }
 
     @Test
+    @WithMockUser
     @DisplayName("Validación: No permitir emails o DNI duplicados")
     void givenDuplicateEmailOrDni_whenCreateUser_thenReturnBadRequest() throws Exception {
         // Crear primer usuario
-        User user1 = User.builder()
-                .name("Usuario Uno")
-                .dni("99887766")
-                .email("usuario1@test.com")
-                .password("pass123")
-                .phone("555-1111")
-                .build();
+        UserDTO user1 = new UserDTO();
+        user1.setName("Usuario Uno");
+        user1.setDni("99887766");
+        user1.setEmail("usuario1@test.com");
+        user1.setPassword("pass123");
+        user1.setPhone("555-1111");
+        user1.setRole(ERole.USER);
 
         mockMvc.perform(post("/")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(user1)))
                 .andExpect(status().isCreated());
 
         // Intentar crear usuario con mismo email
-        User user2 = User.builder()
-                .name("Usuario Dos")
-                .dni("11111111")
-                .email("usuario1@test.com") // Email duplicado
-                .password("pass123")
-                .phone("555-2222")
-                .build();
+        UserDTO user2 = new UserDTO();
+        user2.setName("Usuario Dos");
+        user2.setDni("11111111");
+        user2.setEmail("usuario1@test.com"); // Email duplicado
+        user2.setPassword("pass123");
+        user2.setPhone("555-2222");
+        user2.setRole(ERole.USER);
 
         mockMvc.perform(post("/")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(user2)))
                 .andDo(print())
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string("El email o DNI ya está registrado"));
+                .andExpect(jsonPath("$.message", is("El email ya está registrado")));
     }
 
     @Test
+    @WithMockUser
     @DisplayName("Buscar usuarios solo con ROLE_USER")
     void whenFindOnlyRoleUsers_thenReturnCorrectUsers() throws Exception {
         // Crear usuario normal
-        User normalUser = User.builder()
-                .name("Usuario Normal")
-                .dni("11111111")
-                .email("normal@test.com")
-                .password("pass123")
-                .phone("555-1111")
-                .admin(false)
-                .boss(false)
-                .build();
+        UserDTO normalUser = new UserDTO();
+        normalUser.setName("Usuario Normal");
+        normalUser.setDni("11111111");
+        normalUser.setEmail("normal@test.com");
+        normalUser.setPassword("pass123");
+        normalUser.setPhone("555-1111");
+        normalUser.setRole(ERole.USER);
 
         mockMvc.perform(post("/")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(normalUser)))
                 .andExpect(status().isCreated());
 
         // Crear usuario admin
-        User adminUser = User.builder()
-                .name("Usuario Admin")
-                .dni("22222222")
-                .email("admin@test.com")
-                .password("pass123")
-                .phone("555-2222")
-                .admin(true)
-                .boss(false)
-                .build();
+        UserDTO adminUser = new UserDTO();
+        adminUser.setName("Usuario Admin");
+        adminUser.setDni("22222222");
+        adminUser.setEmail("admin@test.com");
+        adminUser.setPassword("pass123");
+        adminUser.setPhone("555-2222");
+        adminUser.setRole(ERole.ADMIN);
 
         mockMvc.perform(post("/")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(adminUser)))
                 .andExpect(status().isCreated());
@@ -207,6 +187,64 @@ class UserServiceIntegrationTest {
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name", is("Usuario Normal")));
+                .andExpect(jsonPath("$[0].name", is("Usuario Normal")))
+                .andExpect(jsonPath("$[0].role", is("USER")));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("Buscar empleados (ADMIN y BOSS)")
+    void whenFindEmployees_thenReturnCorrectUsers() throws Exception {
+        // Crear usuario normal
+        UserDTO normalUser = new UserDTO();
+        normalUser.setName("Usuario Normal");
+        normalUser.setDni("11111111");
+        normalUser.setEmail("normal@test.com");
+        normalUser.setPassword("pass123");
+        normalUser.setPhone("555-1111");
+        normalUser.setRole(ERole.USER);
+
+        mockMvc.perform(post("/")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(normalUser)))
+                .andExpect(status().isCreated());
+
+        // Crear usuario admin
+        UserDTO adminUser = new UserDTO();
+        adminUser.setName("Usuario Admin");
+        adminUser.setDni("22222222");
+        adminUser.setEmail("admin@test.com");
+        adminUser.setPassword("pass123");
+        adminUser.setPhone("555-2222");
+        adminUser.setRole(ERole.ADMIN);
+
+        mockMvc.perform(post("/")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(adminUser)))
+                .andExpect(status().isCreated());
+
+        // Crear usuario boss
+        UserDTO bossUser = new UserDTO();
+        bossUser.setName("Usuario Boss");
+        bossUser.setDni("33333333");
+        bossUser.setEmail("boss@test.com");
+        bossUser.setPassword("pass123");
+        bossUser.setPhone("555-3333");
+        bossUser.setRole(ERole.BOSS);
+
+        mockMvc.perform(post("/")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(bossUser)))
+                .andExpect(status().isCreated());
+
+        // Buscar empleados (ADMIN y BOSS)
+        mockMvc.perform(get("/role/employee"))
+                .andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].role", containsInAnyOrder("ADMIN", "BOSS")));
     }
 }

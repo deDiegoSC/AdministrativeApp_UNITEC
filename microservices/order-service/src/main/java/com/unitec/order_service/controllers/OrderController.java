@@ -1,7 +1,6 @@
 package com.unitec.order_service.controllers;
 
-import com.unitec.order_service.dto.CreateOrderRequest;
-import com.unitec.order_service.entities.EOrderStatus;
+import com.unitec.order_service.dto.OrderDTO;
 import com.unitec.order_service.entities.Order;
 import com.unitec.order_service.services.OrderService;
 import jakarta.validation.Valid;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/orders")
 public class OrderController {
 
     @Autowired
@@ -29,26 +27,22 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderById(id));
     }
 
-    @GetMapping("/client/{clientId}")
-    public ResponseEntity<List<Order>> getOrdersByClient(@PathVariable Long clientId) {
-        return ResponseEntity.ok(orderService.getOrdersByClientId(clientId));
-    }
-
     @PostMapping
-    public ResponseEntity<Order> createOrder(@Valid @RequestBody CreateOrderRequest request) {
+    public ResponseEntity<Order> createOrder(@Valid @RequestBody OrderDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(orderService.createOrder(request));
+                .body(orderService.createOrder(dto));
     }
 
-    @PutMapping("/{id}/status")
-    public ResponseEntity<Order> updateOrderStatus(
+    @PutMapping("/{id}")
+    public ResponseEntity<Order> updateOrder(
             @PathVariable Long id,
-            @RequestParam EOrderStatus status) {
-        return ResponseEntity.ok(orderService.updateOrderStatus(id, status));
+            @Valid @RequestBody OrderDTO dto) {
+        return ResponseEntity.ok(orderService.updateOrder(id, dto));
     }
 
-    @PutMapping("/{id}/cancel")
-    public ResponseEntity<Order> cancelOrder(@PathVariable Long id) {
-        return ResponseEntity.ok(orderService.cancelOrder(id));
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteOrder(@PathVariable Long id) {
+        orderService.deleteOrder(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,10 +1,6 @@
 package com.unitec.order_service.exception;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.EntityNotFoundException;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -16,25 +12,6 @@ import org.springframework.web.context.request.WebRequest;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
-
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-@JsonInclude(JsonInclude.Include.NON_NULL)
-class ErrorResponse {
-    private int status;
-    private String message;
-    private LocalDateTime timestamp;
-    private String path;
-    private Map<String, String> errors;
-
-    public ErrorResponse(int status, String message, LocalDateTime timestamp, String path) {
-        this.status = status;
-        this.message = message;
-        this.timestamp = timestamp;
-        this.path = path;
-    }
-}
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {

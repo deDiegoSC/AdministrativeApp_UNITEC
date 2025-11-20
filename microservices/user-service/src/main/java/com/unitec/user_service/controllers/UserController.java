@@ -1,92 +1,90 @@
 package com.unitec.user_service.controllers;
 
-import com.unitec.user_service.entities.User;
+import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserResponseDTO;
+import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.services.UserService;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 public class UserController {
 
-    private final Logger logger= LoggerFactory.getLogger(UserController.class);
+    private final Logger logger = LoggerFactory.getLogger(UserController.class);
 
     @Autowired
-    private UserService service;
+    private UserService userService;
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody User user) {
-        logger.info("En el metodo de UserController: create: {}",user);
-        if (service.existsByEmailOrDni(user)) {
-            return ResponseEntity.badRequest().body("El email o DNI ya está registrado");
-        }
-        return new ResponseEntity<>(service.save(user), HttpStatus.CREATED);
-        }
+    public ResponseEntity<UserResponseDTO> create(@Valid @RequestBody UserDTO userDTO) {
+        logger.info("Creando usuario: {}", userDTO.getEmail());
+        UserResponseDTO createdUser = userService.save(userDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+    }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody User user) {
-        logger.info("En el metodo de UserController: update: {}",user);
-        return service.update(user, id)
-                .map(userUpdated -> ResponseEntity.status(HttpStatus.OK).body(userUpdated))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<UserResponseDTO> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UserUpdateDTO userUpdateDTO) {
+        logger.info("Actualizando usuario con id: {}", id);
+        UserResponseDTO updatedUser = userService.update(id, userUpdateDTO);
+        return ResponseEntity.ok(updatedUser);
     }
+
     @GetMapping
-    public List<User> getAll() {
-        logger.info("En el metodo de UserController: getAll");
-        return service.findAll();
+    public ResponseEntity<List<UserResponseDTO>> getAll() {
+        logger.info("Obteniendo todos los usuarios");
+        List<UserResponseDTO> users = userService.findAll();
+        return ResponseEntity.ok(users);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getById(@PathVariable Long id) {
-        logger.info("En el metodo de UserController: getById: {}",id);
-        return service.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UserResponseDTO> getById(@PathVariable Long id) {
+        logger.info("Obteniendo usuario con id: {}", id);
+        UserResponseDTO user = userService.findById(id);
+        return ResponseEntity.ok(user);
     }
 
-
     @GetMapping("/email/{email}")
-    public ResponseEntity<User> getByEmail(@PathVariable String email) {
-        logger.info("En el metodo de UserController: getByEmail (para el login): {}",email);
-        System.out.println(email);
-        return service.findByEmail(email)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UserResponseDTO> getByEmail(@PathVariable String email) {
+        logger.info("Obteniendo usuario con email: {}", email);
+        UserResponseDTO user = userService.findByEmail(email);
+        return ResponseEntity.ok(user);
     }
 
     @GetMapping("/dni/{dni}")
-    public ResponseEntity<User> getByDni(@PathVariable String dni) {
-        logger.info("En el metodo de UserController: getByDni: {}",dni);
-        return service.findByDni(dni)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UserResponseDTO> getByDni(@PathVariable String dni) {
+        logger.info("Obteniendo usuario con DNI: {}", dni);
+        UserResponseDTO user = userService.findByDni(dni);
+        return ResponseEntity.ok(user);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (service.findById(id).isPresent()) {
-            service.delete(id);
-            logger.info("En el metodo de UserController: delete: {}",id);
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        logger.info("Eliminando usuario con id: {}", id);
+        userService.delete(id);
+        return ResponseEntity.noContent().build();
     }
-    @GetMapping("/role/users")
-    public ResponseEntity<List<User>> getUsersWithOnlyRoleUser() {
-        logger.info("En el metodo de UserController: getUsersWithOnlyRoleUser");
-        List<User> users = service.findOnlyRoleUsers();
+
+    @GetMapping("/role/{role}")
+    public ResponseEntity<List<UserResponseDTO>> getByRole(@PathVariable ERole role) {
+        logger.info("Obteniendo usuarios con rol: {}", role);
+        List<UserResponseDTO> users = userService.findByRole(role);
         return ResponseEntity.ok(users);
     }
 
-    @GetMapping("/role/employee")
-    public ResponseEntity<List<User>> getAdminAndBossUsers() {
-        logger.info("En el metodo de UserController: getAdminAndBossUsers");
-        List<User> users = service.findAdminAndBossUsers();
-        return ResponseEntity.ok(users);
+    @GetMapping("/employees")
+    public ResponseEntity<List<UserResponseDTO>> getEmployees() {
+        logger.info("Obteniendo empleados (ADMIN y BOSS)");
+        List<UserResponseDTO> employees = userService.findEmployees();
+        return ResponseEntity.ok(employees);
     }
-
 }

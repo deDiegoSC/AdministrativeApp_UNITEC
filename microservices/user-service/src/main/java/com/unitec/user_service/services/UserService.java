@@ -1,19 +1,20 @@
 package com.unitec.user_service.services;
 
-import com.unitec.user_service.entities.User;
+import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserResponseDTO;
+import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.entities.ERole;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface UserService {
-    List<User> findAll();
-    Optional<User> findById(Long id);
-    User save(User user);
-    Optional<User> update(User user, Long id);
+    List<UserResponseDTO> findAll();
+    UserResponseDTO findById(Long id);
+    UserResponseDTO save(UserDTO userDTO);
+    UserResponseDTO update(Long id, UserUpdateDTO userUpdateDTO);
     void delete(Long id);
-    Optional<User> findByEmail(String email);
-    Optional<User> findByDni(String dni);
-    boolean existsByEmailOrDni(User user);
-    List<User> findOnlyRoleUsers();
-    List<User> findAdminAndBossUsers();
+    UserResponseDTO findByEmail(String email);
+    UserResponseDTO findByDni(String dni);
+    List<UserResponseDTO> findByRole(ERole role);
+    List<UserResponseDTO> findEmployees(); // ADMIN y BOSS
 }

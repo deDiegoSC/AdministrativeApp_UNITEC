@@ -1,0 +1,149 @@
+package com.unitec.order_service.services;
+
+import com.unitec.order_service.dto.OrderRequestDTO;
+import com.unitec.order_service.dto.OrderRequestResponseDTO;
+import com.unitec.order_service.entities.EOrderStatus;
+import com.unitec.order_service.entities.Order;
+import com.unitec.order_service.entities.OrderRequest;
+import com.unitec.order_service.repositories.OrderRequestRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class OrderRequestService {
+
+    @Autowired
+    private OrderRequestRepository orderRequestRepository;
+
+    @Autowired
+    private OrderService orderService;
+
+    public List<OrderRequestResponseDTO> getAllOrderRequests() {
+        return orderRequestRepository.findAll().stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    public OrderRequestResponseDTO getOrderRequestById(Long id) {
+        OrderRequest orderRequest = findOrderRequestById(id);
+        return convertToResponseDTO(orderRequest);
+    }
+
+    public List<OrderRequestResponseDTO> getOrderRequestsByClientId(Long clientId) {
+        return orderRequestRepository.findByClientId(clientId).stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    public List<OrderRequestResponseDTO> getOrderRequestsByOrderId(Long idOrder) {
+        return orderRequestRepository.findByIdOrder(idOrder).stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    @Transactional
+    public OrderRequest createOrderRequest(OrderRequestDTO dto) {
+        // Validar que el Order existe
+        Order order = orderService.getOrderById(dto.getIdOrder());
+
+        OrderRequest orderRequest = new OrderRequest();
+        orderRequest.setIdOrder(dto.getIdOrder());
+        orderRequest.setClientId(dto.getClientId());
+        orderRequest.setDirection(dto.getDirection());
+        orderRequest.setOwnerName(dto.getOwnerName());
+        orderRequest.setUbication(dto.getUbication());
+        orderRequest.setPaymentCode(dto.getPaymentCode());
+        orderRequest.setStatus(EOrderStatus.IN_REVIEW);
+
+        return orderRequestRepository.save(orderRequest);
+    }
+
+    @Transactional
+    public OrderRequest updateStatus(Long id, EOrderStatus newStatus) {
+        OrderRequest orderRequest = findOrderRequestById(id);
+
+        validateStatusTransition(orderRequest.getStatus(), newStatus);
+
+        orderRequest.setStatus(newStatus);
+
+        // Cuando se marca como PAID, guardar la fecha y calcular estimatedDeliveryDate
+        if (newStatus == EOrderStatus.PAID) {
+            LocalDateTime paidDate = LocalDateTime.now();
+            orderRequest.setPaidDate(paidDate);
+
+            // Obtener la duración del Order y calcular fecha estimada
+            Order order = orderService.getOrderById(orderRequest.getIdOrder());
+            orderRequest.setEstimatedDeliveryDate(paidDate.plusDays(order.getDuration()));
+        }
+
+        // Cuando se marca como COMPLETED, guardar la fecha
+        if (newStatus == EOrderStatus.COMPLETED) {
+            orderRequest.setCompletedDate(LocalDateTime.now());
+        }
+
+        return orderRequestRepository.save(orderRequest);
+    }
+
+    @Transactional
+    public OrderRequest refuseOrderRequest(Long id) {
+        OrderRequest orderRequest = findOrderRequestById(id);
+
+        if (orderRequest.getStatus() == EOrderStatus.COMPLETED) {
+            throw new IllegalStateException("No se puede rechazar un pedido completado");
+        }
+
+        if (orderRequest.getStatus() == EOrderStatus.REFUSED) {
+            throw new IllegalStateException("El pedido ya está rechazado");
+        }
+
+        orderRequest.setStatus(EOrderStatus.REFUSED);
+        return orderRequestRepository.save(orderRequest);
+    }
+
+    // --- MÉTODOS PRIVADOS ---
+
+    private OrderRequest findOrderRequestById(Long id) {
+        return orderRequestRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido no encontrado con id: " + id));
+    }
+
+    private void validateStatusTransition(EOrderStatus currentStatus, EOrderStatus newStatus) {
+        boolean validTransition = switch (currentStatus) {
+            case IN_REVIEW -> newStatus == EOrderStatus.PAID || newStatus == EOrderStatus.REFUSED;
+            case PAID -> newStatus == EOrderStatus.COMPLETED || newStatus == EOrderStatus.REFUSED;
+            case COMPLETED, REFUSED -> false;
+        };
+
+        if (!validTransition) {
+            throw new IllegalStateException(
+                    "Transición de estado inválida: " + currentStatus + " -> " + newStatus);
+        }
+    }
+
+    private OrderRequestResponseDTO convertToResponseDTO(OrderRequest orderRequest) {
+        Order order = orderService.getOrderById(orderRequest.getIdOrder());
+
+        return new OrderRequestResponseDTO(
+                orderRequest.getId(),
+                orderRequest.getIdOrder(),
+                orderRequest.getClientId(),
+                orderRequest.getDirection(),
+                orderRequest.getOwnerName(),
+                orderRequest.getUbication(),
+                orderRequest.getPaymentCode(),
+                orderRequest.getStatus(),
+                orderRequest.getRequestDate(),
+                orderRequest.getPaidDate(),
+                orderRequest.getEstimatedDeliveryDate(),
+                orderRequest.getCompletedDate(),
+                order.getName(), // ✅ Nombre del Order
+                order.getPrice(),
+                order.getDuration()
+        );
+    }
+}

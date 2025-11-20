@@ -12,11 +12,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class UserServiceApplication {
 
 	@Bean
-    PasswordEncoder passwordEncoder(){
+	PasswordEncoder passwordEncoder(){
 		return new BCryptPasswordEncoder();
 	}
+
 	public static void main(String[] args) {
 		SpringApplication.run(UserServiceApplication.class, args);
 	}
-
 }

@@ -1,9 +1,12 @@
 package com.unitec.user_service.services;
 
-import com.unitec.user_service.entities.Role;
+import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserResponseDTO;
+import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.entities.User;
-import com.unitec.user_service.repositories.RoleRepository;
 import com.unitec.user_service.repositories.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -35,106 +39,141 @@ class UserServiceImplTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @Mock
-    private RoleRepository roleRepository;
-
     @InjectMocks
     private UserServiceImpl userService;
 
     private User testUser;
-    private Role roleUser;
-    private Role roleAdmin;
-    private Role roleBoss;
+    private UserDTO testUserDTO;
 
     @BeforeEach
     void setUp() {
-        // Configurar roles de prueba
-        roleUser = Role.builder()
-                .id(1L)
-                .name("ROLE_USER")
-                .build();
-
-        roleAdmin = Role.builder()
-                .id(2L)
-                .name("ROLE_ADMIN")
-                .build();
-
-        roleBoss = Role.builder()
-                .id(3L)
-                .name("ROLE_BOSS")
-                .build();
-
-        // Configurar usuario de prueba
         testUser = User.builder()
                 .id(1L)
                 .name("Juan Perez")
                 .dni("12345678")
                 .email("juan@test.com")
-                .password("password123")
+                .password("encodedPassword")
                 .phone("555-1234")
                 .enabled(true)
-                .admin(false)
-                .boss(false)
+                .role(ERole.USER)
                 .dateC(LocalDate.now())
-                .roles(Arrays.asList(roleUser))
                 .build();
+
+        testUserDTO = new UserDTO();
+        testUserDTO.setName("Juan Perez");
+        testUserDTO.setDni("12345678");
+        testUserDTO.setEmail("juan@test.com");
+        testUserDTO.setPassword("password123");
+        testUserDTO.setPhone("555-1234");
+        testUserDTO.setRole(ERole.USER);
     }
 
     @Test
-    @DisplayName("Guardar usuario - Debería encriptar password y asignar ROLE_USER")
+    @DisplayName("Guardar usuario - Debería encriptar password y asignar USER role por defecto")
     void givenUserObject_whenSave_thenReturnSavedUser() {
         // Given
+        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByDni(anyString())).willReturn(Optional.empty());
         given(passwordEncoder.encode(anyString())).willReturn("encodedPassword");
-        given(roleRepository.findByName("ROLE_USER")).willReturn(Optional.of(roleUser));
         given(userRepository.save(any(User.class))).willReturn(testUser);
 
         // When
-        User savedUser = userService.save(testUser);
+        UserResponseDTO savedUser = userService.save(testUserDTO);
 
         // Then
         assertThat(savedUser).isNotNull();
+        assertThat(savedUser.getName()).isEqualTo("Juan Perez");
+        assertThat(savedUser.getRole()).isEqualTo(ERole.USER);
         assertThat(savedUser.getEnabled()).isTrue();
         verify(passwordEncoder, times(1)).encode(anyString());
-        verify(roleRepository, times(1)).findByName("ROLE_USER");
         verify(userRepository, times(1)).save(any(User.class));
     }
 
     @Test
-    @DisplayName("Guardar usuario admin - Debería asignar ROLE_USER y ROLE_ADMIN")
+    @DisplayName("Guardar usuario admin - Debería asignar ADMIN role")
     void givenAdminUser_whenSave_thenReturnUserWithAdminRole() {
         // Given
-        testUser.setAdmin(true);
+        testUserDTO.setRole(ERole.ADMIN);
+        User adminUser = User.builder()
+                .id(1L)
+                .name("Juan Perez")
+                .dni("12345678")
+                .email("juan@test.com")
+                .password("encodedPassword")
+                .role(ERole.ADMIN)
+                .enabled(true)
+                .dateC(LocalDate.now())
+                .build();
+
+        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByDni(anyString())).willReturn(Optional.empty());
         given(passwordEncoder.encode(anyString())).willReturn("encodedPassword");
-        given(roleRepository.findByName("ROLE_USER")).willReturn(Optional.of(roleUser));
-        given(roleRepository.findByName("ROLE_ADMIN")).willReturn(Optional.of(roleAdmin));
-        given(userRepository.save(any(User.class))).willReturn(testUser);
+        given(userRepository.save(any(User.class))).willReturn(adminUser);
 
         // When
-        User savedUser = userService.save(testUser);
+        UserResponseDTO savedUser = userService.save(testUserDTO);
 
         // Then
         assertThat(savedUser).isNotNull();
-        verify(roleRepository, times(1)).findByName("ROLE_USER");
-        verify(roleRepository, times(1)).findByName("ROLE_ADMIN");
+        assertThat(savedUser.getRole()).isEqualTo(ERole.ADMIN);
     }
 
     @Test
-    @DisplayName("Guardar usuario boss - Debería asignar ROLE_USER y ROLE_BOSS")
+    @DisplayName("Guardar usuario boss - Debería asignar BOSS role")
     void givenBossUser_whenSave_thenReturnUserWithBossRole() {
         // Given
-        testUser.setBoss(true);
+        testUserDTO.setRole(ERole.BOSS);
+        User bossUser = User.builder()
+                .id(1L)
+                .name("Juan Perez")
+                .dni("12345678")
+                .email("juan@test.com")
+                .password("encodedPassword")
+                .role(ERole.BOSS)
+                .enabled(true)
+                .dateC(LocalDate.now())
+                .build();
+
+        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByDni(anyString())).willReturn(Optional.empty());
         given(passwordEncoder.encode(anyString())).willReturn("encodedPassword");
-        given(roleRepository.findByName("ROLE_USER")).willReturn(Optional.of(roleUser));
-        given(roleRepository.findByName("ROLE_BOSS")).willReturn(Optional.of(roleBoss));
-        given(userRepository.save(any(User.class))).willReturn(testUser);
+        given(userRepository.save(any(User.class))).willReturn(bossUser);
 
         // When
-        User savedUser = userService.save(testUser);
+        UserResponseDTO savedUser = userService.save(testUserDTO);
 
         // Then
         assertThat(savedUser).isNotNull();
-        verify(roleRepository, times(1)).findByName("ROLE_USER");
-        verify(roleRepository, times(1)).findByName("ROLE_BOSS");
+        assertThat(savedUser.getRole()).isEqualTo(ERole.BOSS);
+    }
+
+    @Test
+    @DisplayName("Guardar usuario con email duplicado - Debería lanzar excepción")
+    void givenDuplicateEmail_whenSave_thenThrowException() {
+        // Given
+        given(userRepository.findByEmail("juan@test.com")).willReturn(Optional.of(testUser));
+
+        // When & Then
+        assertThatThrownBy(() -> userService.save(testUserDTO))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("El email ya está registrado");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Guardar usuario con DNI duplicado - Debería lanzar excepción")
+    void givenDuplicateDni_whenSave_thenThrowException() {
+        // Given
+        given(userRepository.findByEmail(anyString())).willReturn(Optional.empty());
+        given(userRepository.findByDni("12345678")).willReturn(Optional.of(testUser));
+
+        // When & Then
+        assertThatThrownBy(() -> userService.save(testUserDTO))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("El DNI ya está registrado");
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
@@ -146,12 +185,13 @@ class UserServiceImplTest {
                 .name("Maria Lopez")
                 .dni("87654321")
                 .email("maria@test.com")
+                .role(ERole.USER)
                 .build();
 
         given(userRepository.findAll()).willReturn(Arrays.asList(testUser, user2));
 
         // When
-        List<User> users = userService.findAll();
+        List<UserResponseDTO> users = userService.findAll();
 
         // Then
         assertThat(users).isNotNull();
@@ -166,70 +206,74 @@ class UserServiceImplTest {
         given(userRepository.findById(1L)).willReturn(Optional.of(testUser));
 
         // When
-        Optional<User> foundUser = userService.findById(1L);
+        UserResponseDTO foundUser = userService.findById(1L);
 
         // Then
-        assertThat(foundUser).isPresent();
-        assertThat(foundUser.get().getName()).isEqualTo("Juan Perez");
+        assertThat(foundUser).isNotNull();
+        assertThat(foundUser.getName()).isEqualTo("Juan Perez");
         verify(userRepository, times(1)).findById(1L);
     }
 
     @Test
-    @DisplayName("Buscar usuario por ID inexistente - Debería retornar Optional vacío")
-    void givenNonExistingId_whenFindById_thenReturnEmpty() {
+    @DisplayName("Buscar usuario por ID inexistente - Debería lanzar excepción")
+    void givenNonExistingId_whenFindById_thenThrowException() {
         // Given
         given(userRepository.findById(99L)).willReturn(Optional.empty());
 
-        // When
-        Optional<User> foundUser = userService.findById(99L);
-
-        // Then
-        assertThat(foundUser).isEmpty();
-        verify(userRepository, times(1)).findById(99L);
+        // When & Then
+        assertThatThrownBy(() -> userService.findById(99L))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Usuario no encontrado con id: 99");
     }
 
     @Test
     @DisplayName("Actualizar usuario - Debería actualizar y retornar usuario")
     void givenUserAndId_whenUpdate_thenReturnUpdatedUser() {
         // Given
-        User updatedData = User.builder()
+        UserUpdateDTO updateDTO = new UserUpdateDTO();
+        updateDTO.setName("Juan Perez Actualizado");
+        updateDTO.setEmail("juan.nuevo@test.com");
+        updateDTO.setPhone("555-9999");
+
+        User updatedUser = User.builder()
+                .id(1L)
                 .name("Juan Perez Actualizado")
+                .dni("12345678")
                 .email("juan.nuevo@test.com")
                 .phone("555-9999")
+                .role(ERole.USER)
                 .enabled(true)
-                .admin(false)
-                .boss(false)
+                .dateC(LocalDate.now())
                 .build();
 
         given(userRepository.findById(1L)).willReturn(Optional.of(testUser));
-        given(roleRepository.findByName("ROLE_USER")).willReturn(Optional.of(roleUser));
-        given(userRepository.save(any(User.class))).willReturn(testUser);
+        given(userRepository.findByEmail("juan.nuevo@test.com")).willReturn(Optional.empty());
+        given(userRepository.save(any(User.class))).willReturn(updatedUser);
 
         // When
-        Optional<User> result = userService.update(updatedData, 1L);
+        UserResponseDTO result = userService.update(1L, updateDTO);
 
         // Then
-        assertThat(result).isPresent();
+        assertThat(result).isNotNull();
+        assertThat(result.getName()).isEqualTo("Juan Perez Actualizado");
         verify(userRepository, times(1)).findById(1L);
         verify(userRepository, times(1)).save(any(User.class));
     }
 
     @Test
-    @DisplayName("Actualizar usuario inexistente - Debería retornar Optional vacío")
-    void givenNonExistingUser_whenUpdate_thenReturnEmpty() {
+    @DisplayName("Actualizar usuario inexistente - Debería lanzar excepción")
+    void givenNonExistingUser_whenUpdate_thenThrowException() {
         // Given
-        User updatedData = User.builder()
-                .name("Usuario Inexistente")
-                .build();
+        UserUpdateDTO updateDTO = new UserUpdateDTO();
+        updateDTO.setName("Usuario Inexistente");
 
         given(userRepository.findById(99L)).willReturn(Optional.empty());
 
-        // When
-        Optional<User> result = userService.update(updatedData, 99L);
+        // When & Then
+        assertThatThrownBy(() -> userService.update(99L, updateDTO))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Usuario no encontrado con id: 99");
 
-        // Then
-        assertThat(result).isEmpty();
-        verify(userRepository, times(1)).findById(99L);
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -237,6 +281,7 @@ class UserServiceImplTest {
     @DisplayName("Eliminar usuario - Debería eliminar correctamente")
     void givenUserId_whenDelete_thenUserIsDeleted() {
         // Given
+        given(userRepository.existsById(1L)).willReturn(true);
         willDoNothing().given(userRepository).deleteById(1L);
 
         // When
@@ -247,17 +292,31 @@ class UserServiceImplTest {
     }
 
     @Test
+    @DisplayName("Eliminar usuario inexistente - Debería lanzar excepción")
+    void givenNonExistingId_whenDelete_thenThrowException() {
+        // Given
+        given(userRepository.existsById(99L)).willReturn(false);
+
+        // When & Then
+        assertThatThrownBy(() -> userService.delete(99L))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage("Usuario no encontrado con id: 99");
+
+        verify(userRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
     @DisplayName("Buscar usuario por email - Debería retornar usuario")
     void givenEmail_whenFindByEmail_thenReturnUser() {
         // Given
         given(userRepository.findByEmail("juan@test.com")).willReturn(Optional.of(testUser));
 
         // When
-        Optional<User> foundUser = userService.findByEmail("juan@test.com");
+        UserResponseDTO foundUser = userService.findByEmail("juan@test.com");
 
         // Then
-        assertThat(foundUser).isPresent();
-        assertThat(foundUser.get().getEmail()).isEqualTo("juan@test.com");
+        assertThat(foundUser).isNotNull();
+        assertThat(foundUser.getEmail()).isEqualTo("juan@test.com");
         verify(userRepository, times(1)).findByEmail("juan@test.com");
     }
 
@@ -268,123 +327,52 @@ class UserServiceImplTest {
         given(userRepository.findByDni("12345678")).willReturn(Optional.of(testUser));
 
         // When
-        Optional<User> foundUser = userService.findByDni("12345678");
+        UserResponseDTO foundUser = userService.findByDni("12345678");
 
         // Then
-        assertThat(foundUser).isPresent();
-        assertThat(foundUser.get().getDni()).isEqualTo("12345678");
+        assertThat(foundUser).isNotNull();
+        assertThat(foundUser.getDni()).isEqualTo("12345678");
         verify(userRepository, times(1)).findByDni("12345678");
     }
 
     @Test
-    @DisplayName("Verificar existencia por email - Email ya existe, debería retornar true")
-    void givenExistingEmail_whenExistsByEmailOrDni_thenReturnTrue() {
-        // Given
-        User newUser = User.builder()
-                .id(2L)
-                .email("juan@test.com")
-                .dni("99999999")
-                .build();
-
-        given(userRepository.findByEmail("juan@test.com")).willReturn(Optional.of(testUser));
-
-        // When
-        boolean exists = userService.existsByEmailOrDni(newUser);
-
-        // Then
-        assertThat(exists).isTrue();
-        verify(userRepository, times(1)).findByEmail("juan@test.com");
-    }
-
-    @Test
-    @DisplayName("Verificar existencia por DNI - DNI ya existe, debería retornar true")
-    void givenExistingDni_whenExistsByEmailOrDni_thenReturnTrue() {
-        // Given
-        User newUser = User.builder()
-                .id(2L)
-                .email("nuevo@test.com")
-                .dni("12345678")
-                .build();
-
-        given(userRepository.findByEmail("nuevo@test.com")).willReturn(Optional.empty());
-        given(userRepository.findByDni("12345678")).willReturn(Optional.of(testUser));
-
-        // When
-        boolean exists = userService.existsByEmailOrDni(newUser);
-
-        // Then
-        assertThat(exists).isTrue();
-        verify(userRepository, times(1)).findByDni("12345678");
-    }
-
-    @Test
-    @DisplayName("Verificar existencia - Usuario nuevo, debería retornar false")
-    void givenNewUser_whenExistsByEmailOrDni_thenReturnFalse() {
-        // Given
-        User newUser = User.builder()
-                .email("nuevo@test.com")
-                .dni("99999999")
-                .build();
-
-        given(userRepository.findByEmail("nuevo@test.com")).willReturn(Optional.empty());
-        given(userRepository.findByDni("99999999")).willReturn(Optional.empty());
-
-        // When
-        boolean exists = userService.existsByEmailOrDni(newUser);
-
-        // Then
-        assertThat(exists).isFalse();
-    }
-
-    @Test
-    @DisplayName("Verificar mismo usuario actualizado - Debería retornar false")
-    void givenSameUserUpdate_whenExistsByEmailOrDni_thenReturnFalse() {
-        // Given
-        given(userRepository.findByEmail("juan@test.com")).willReturn(Optional.of(testUser));
-        given(userRepository.findByDni("12345678")).willReturn(Optional.of(testUser));
-
-        // When
-        boolean exists = userService.existsByEmailOrDni(testUser);
-
-        // Then
-        assertThat(exists).isFalse();
-    }
-
-    @Test
-    @DisplayName("Buscar usuarios con solo ROLE_USER - Debería retornar lista")
-    void whenFindOnlyRoleUsers_thenReturnUsersList() {
+    @DisplayName("Buscar usuarios por rol USER - Debería retornar lista")
+    void whenFindByRoleUser_thenReturnUsersList() {
         // Given
         List<User> roleUsers = Arrays.asList(testUser);
-        given(userRepository.findUsersByRoleUser()).willReturn(roleUsers);
+        given(userRepository.findByRole(ERole.USER)).willReturn(roleUsers);
 
         // When
-        List<User> result = userService.findOnlyRoleUsers();
+        List<UserResponseDTO> result = userService.findByRole(ERole.USER);
 
         // Then
         assertThat(result).isNotNull();
         assertThat(result).hasSize(1);
-        verify(userRepository, times(1)).findUsersByRoleUser();
+        assertThat(result.get(0).getRole()).isEqualTo(ERole.USER);
+        verify(userRepository, times(1)).findByRole(ERole.USER);
     }
 
     @Test
-    @DisplayName("Buscar usuarios admin y boss - Debería retornar lista ordenada")
-    void whenFindAdminAndBossUsers_thenReturnOrderedList() {
+    @DisplayName("Buscar empleados (ADMIN y BOSS) - Debería retornar lista")
+    void whenFindEmployees_thenReturnList() {
         // Given
         User adminUser = User.builder()
                 .id(2L)
                 .name("Admin User")
-                .roles(Arrays.asList(roleAdmin))
+                .email("admin@test.com")
+                .role(ERole.ADMIN)
                 .build();
 
-        List<User> adminBossUsers = Arrays.asList(adminUser);
-        given(userRepository.findAdminAndBossUsersOrderedByRole()).willReturn(adminBossUsers);
+        List<User> employees = Arrays.asList(adminUser);
+        given(userRepository.findByRoleIn(anyList())).willReturn(employees);
 
         // When
-        List<User> result = userService.findAdminAndBossUsers();
+        List<UserResponseDTO> result = userService.findEmployees();
 
         // Then
         assertThat(result).isNotNull();
         assertThat(result).hasSize(1);
-        verify(userRepository, times(1)).findAdminAndBossUsersOrderedByRole();
+        assertThat(result.get(0).getRole()).isEqualTo(ERole.ADMIN);
+        verify(userRepository, times(1)).findByRoleIn(anyList());
     }
 }

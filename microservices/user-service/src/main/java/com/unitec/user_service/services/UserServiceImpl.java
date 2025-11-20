@@ -1,134 +1,160 @@
 package com.unitec.user_service.services;
 
-import com.unitec.user_service.entities.Role;
+import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserResponseDTO;
+import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.entities.User;
-import com.unitec.user_service.repositories.RoleRepository;
 import com.unitec.user_service.repositories.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-
 
 @Service
 public class UserServiceImpl implements UserService {
 
     @Autowired
-    private UserRepository repository;
+    private UserRepository userRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private RoleRepository roleRepository;
-
+    @Override
     @Transactional(readOnly = true)
-    @Override
-    public boolean existsByEmailOrDni(User user) {
-
-        Optional<User> existingEmail = repository.findByEmail(user.getEmail());
-        if (existingEmail.isPresent() && !existingEmail.get().getId().equals(user.getId())) {
-            return true;
-        }
-
-        Optional<User> existingDni = repository.findByDni(user.getDni());
-        if (existingDni.isPresent() && !existingDni.get().getId().equals(user.getId())) {
-            return true;
-        }
-
-        return false;
+    public List<UserResponseDTO> findAll() {
+        return userRepository.findAll().stream()
+                .map(this::convertToResponseDTO)
+                .toList();
     }
 
-    @Transactional
     @Override
-    public User save(User user) {
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRoles(getRoleList(user));
-        user.setEnabled(true);
-        return repository.save(user);
+    @Transactional(readOnly = true)
+    public UserResponseDTO findById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
+        return convertToResponseDTO(user);
     }
-
-
 
     @Override
     @Transactional
-    public Optional<User> update(User user, Long id) {
-        Optional<User> userOptional = this.findById(id);
-        /*if (userOptional.isEmpty()) {
-            return Optional.empty();*/
-        return userOptional.map(userDb ->{
-            userDb.setName(user.getName());
-            userDb.setEmail(user.getEmail());
-            userDb.setPhone(user.getPhone());
-            if (user.getEnabled() == null) {
-                userDb.setEnabled(true);
-            } else {
-                userDb.setEnabled(user.getEnabled());
+    public UserResponseDTO save(UserDTO userDTO) {
+        // Verificar si el email ya existe
+        if (userRepository.findByEmail(userDTO.getEmail()).isPresent()) {
+            throw new IllegalStateException("El email ya está registrado");
+        }
+
+        // Verificar si el DNI ya existe
+        if (userRepository.findByDni(userDTO.getDni()).isPresent()) {
+            throw new IllegalStateException("El DNI ya está registrado");
+        }
+
+        User user = User.builder()
+                .name(userDTO.getName())
+                .dni(userDTO.getDni())
+                .email(userDTO.getEmail())
+                .password(passwordEncoder.encode(userDTO.getPassword()))
+                .phone(userDTO.getPhone())
+                .role(userDTO.getRole() != null ? userDTO.getRole() : ERole.USER)
+                .enabled(true)
+                .build();
+
+        User savedUser = userRepository.save(user);
+        return convertToResponseDTO(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public UserResponseDTO update(Long id, UserUpdateDTO userUpdateDTO) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
+
+        // Actualizar solo los campos que no sean null
+        if (userUpdateDTO.getName() != null) {
+            user.setName(userUpdateDTO.getName());
+        }
+
+        if (userUpdateDTO.getEmail() != null && !userUpdateDTO.getEmail().equals(user.getEmail())) {
+            Optional<User> existingEmail = userRepository.findByEmail(userUpdateDTO.getEmail());
+            if (existingEmail.isPresent()) {
+                throw new IllegalStateException("El email ya está registrado por otro usuario");
             }
-            userDb.setRoles(getRoleList(user));
-            return Optional.of(repository.save(userDb));
-        }).orElseGet(Optional::empty);
+            user.setEmail(userUpdateDTO.getEmail());
+        }
+
+        if (userUpdateDTO.getPhone() != null) {
+            user.setPhone(userUpdateDTO.getPhone());
+        }
+
+        if (userUpdateDTO.getEnabled() != null) {
+            user.setEnabled(userUpdateDTO.getEnabled());
+        }
+
+        if (userUpdateDTO.getRole() != null) {
+            user.setRole(userUpdateDTO.getRole());
+        }
+
+        User updatedUser = userRepository.save(user);
+        return convertToResponseDTO(updatedUser);
     }
 
-
-    @Transactional(readOnly = true)
     @Override
-    public List<User> findAll() {
-        return (List<User>) repository.findAll();
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<User> findById(Long id) {
-        return repository.findById(id);
-    }
-
     @Transactional
-    @Override
     public void delete(Long id) {
-        repository.deleteById(id);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<User> findByDni(String dni) {
-        return repository.findByDni(dni);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Optional<User> findByEmail(String email) {
-        return repository.findByEmail(email);
-    }
-
-    private List<Role> getRoleList(User user) {
-        List<Role> roles = new ArrayList<>();
-        Optional<Role> roleOptional = roleRepository.findByName("ROLE_USER");
-        roleOptional.ifPresent(role -> roles.add(role)); //roles::add
-        if (user.isAdmin()){
-            Optional<Role> adminRoleOp= roleRepository.findByName("ROLE_ADMIN");
-            adminRoleOp.ifPresent(roles::add);
+        if (!userRepository.existsById(id)) {
+            throw new EntityNotFoundException("Usuario no encontrado con id: " + id);
         }
-        if (user.isBoss()){
-            Optional<Role> adminRoleOp= roleRepository.findByName("ROLE_BOSS");
-            adminRoleOp.ifPresent(roles::add);
-        }
-        return roles;
-    }
-    @Transactional(readOnly = true)
-    @Override
-    public List<User> findOnlyRoleUsers() {
-        return repository.findUsersByRoleUser();
+        userRepository.deleteById(id);
     }
 
-    @Transactional(readOnly = true)
     @Override
-    public List<User> findAdminAndBossUsers() {
-        return repository.findAdminAndBossUsersOrderedByRole();
+    @Transactional(readOnly = true)
+    public UserResponseDTO findByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con email: " + email));
+        return convertToResponseDTO(user);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponseDTO findByDni(String dni) {
+        User user = userRepository.findByDni(dni)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con DNI: " + dni));
+        return convertToResponseDTO(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserResponseDTO> findByRole(ERole role) {
+        return userRepository.findByRole(role).stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserResponseDTO> findEmployees() {
+        return userRepository.findByRoleIn(Arrays.asList(ERole.ADMIN, ERole.BOSS)).stream()
+                .map(this::convertToResponseDTO)
+                .toList();
+    }
+
+    // Método privado para convertir User a UserResponseDTO
+    private UserResponseDTO convertToResponseDTO(User user) {
+        return UserResponseDTO.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .dni(user.getDni())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .enabled(user.getEnabled())
+                .role(user.getRole())
+                .dateC(user.getDateC())
+                .build();
+    }
 }
