@@ -14,47 +14,64 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.*;
 
 @Service
 public class UserService implements UserDetailsService {
-    private final Logger logger= LoggerFactory.getLogger(UserService.class);
+    private final Logger logger = LoggerFactory.getLogger(UserService.class);
+
     @Autowired
     private WebClient.Builder client;
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         logger.info("Entrando metodo de UserService(Auth): loadUserByUsername con el email {}", email);
+
         Map<String, String> params = new HashMap<>();
-        params.put("email",email);
+        params.put("email", email);
+
         try {
-            User user = client.build().get().uri("/email/{email}", params)
+            User user = client.build()
+                    .get()
+                    .uri("/email/{email}", params)  // ⭐ Sin /users/ al inicio
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .bodyToMono(User.class)
                     .block();
-            List<GrantedAuthority> roles = user.getRoles()
-                    .stream()
-                    .map(role -> new SimpleGrantedAuthority(role.getName()))
-                    .collect(Collectors.toList());
-            org.springframework.security.core.userdetails.User userDet=
-            new org.springframework.security.core.userdetails.User(
-                    user.getEmail()
-                    ,user.getPassword()
-                    ,user.getEnabled()
-                    ,true
-                    ,true
-                    ,true
-                    ,roles);
-            logger.info("Se realizo el login con exito: {}",user);
-            return userDet;
-        } catch (WebClientResponseException e) {
-            String error="Usuario no encontrado con email: " + email;
-            logger.error(error);
+
+            if (user == null) {
+                throw new UsernameNotFoundException("Usuario no encontrado con email: " + email);
+            }
+
+            if (user.getPassword() == null || user.getPassword().isEmpty()) {
+                logger.error("Password es null o vacío para usuario: {}", email);
+                throw new UsernameNotFoundException("Error en la configuración del usuario");
+            }
+
+            List<GrantedAuthority> authorities = new ArrayList<>();
+            if (user.getRole() != null) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
+            }
+
+            org.springframework.security.core.userdetails.User userDetails =
+                    new org.springframework.security.core.userdetails.User(
+                            user.getEmail(),
+                            user.getPassword(),
+                            user.getEnabled(),
+                            true,
+                            true,
+                            true,
+                            authorities
+                    );
+
+            logger.info("Se realizo el login con exito: {} con rol: {}", user.getEmail(), user.getRole());
+            return userDetails;
+
+        } catch (Exception e) {
+            String error = "Error al cargar usuario: " + e.getMessage();
+            logger.error(error, e);
             throw new UsernameNotFoundException(error);
         }
     }
+
 }

@@ -144,17 +144,20 @@ public class UserServiceImpl implements UserService {
                 .toList();
     }
 
-    // Método privado para convertir User a UserResponseDTO
+
+
     private UserResponseDTO convertToResponseDTO(User user) {
         return UserResponseDTO.builder()
                 .id(user.getId())
                 .name(user.getName())
                 .dni(user.getDni())
                 .email(user.getEmail())
+                .password(user.getPassword())
                 .phone(user.getPhone())
                 .enabled(user.getEnabled())
                 .role(user.getRole())
                 .dateC(user.getDateC())
                 .build();
     }
+
 }

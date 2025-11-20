@@ -15,6 +15,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.springframework.security.config.Customizer.withDefaults;
@@ -27,40 +28,62 @@ public class SecurityConfig {
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
-
                 .authorizeExchange(authz -> {
-                    authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
-                    authz.anyExchange().permitAll();
+                    /*authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
 
-                    /* SI QUIERES ACTIVAR SEGURIDAD REAL DESPUÉS, USA ESTO:
-                    authz.pathMatchers("/authorized", "/logout").permitAll();
+                    authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
+
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll();
-                    authz.anyExchange().authenticated();
-                    */
-                })
+                    authz.pathMatchers("/api/products/**").hasAnyRole("ADMIN", "BOSS");
 
-                // 4. CONFIGURACIÓN OAUTH2 (Lo que ya tenías)
+                    authz.pathMatchers("/api/users/**").hasAnyRole("ADMIN", "BOSS");
+
+                    authz.pathMatchers("/api/citas/**").hasAnyRole("USER", "ADMIN", "BOSS");
+
+                    authz.pathMatchers("/api/orders/**").hasAnyRole("USER", "ADMIN", "BOSS");
+
+                    authz.pathMatchers("/api/items/**").authenticated();*/
+
+                    authz.anyExchange()./*authenticated*/permitAll();
+                })
                 .oauth2Login(oauth -> oauth.loginPage("/oauth2/authorization/client-app"))
                 .oauth2Client(withDefaults())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(source -> {
-                    Collection<String> roles = source.getClaimAsStringList("roles");
-                    if (roles == null) return Mono.just(new JwtAuthenticationToken(source, null));
-                    Collection<GrantedAuthority> authorities = roles.stream()
-                            .map(SimpleGrantedAuthority::new)
-                            .collect(Collectors.toList());
-                    return Mono.just(new JwtAuthenticationToken(source, authorities));
-                })))
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
+                        jwt.jwtAuthenticationConverter(source -> {
+                            List<String> roles = source.getClaimAsStringList("roles");
+                            if (roles == null || roles.isEmpty()) {
+                                return Mono.just(new JwtAuthenticationToken(source, null));
+                            }
+
+                            Collection<GrantedAuthority> authorities = roles.stream()
+                                    .map(role -> {
+                                        // Limpiar ROLE_ duplicado
+                                        String cleanRole = role.replace("ROLE_", "");
+                                        return "ROLE_" + cleanRole;
+                                    })
+                                    .map(SimpleGrantedAuthority::new)
+                                    .collect(Collectors.toList());
+
+                            return Mono.just(new JwtAuthenticationToken(source, authorities));
+                        })
+                ))
                 .build();
     }
+
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedOrigins(Arrays.asList(
+                "http://localhost:5173",
+                "http://127.0.0.1:5173"
+        ));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization"));
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

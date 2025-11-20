@@ -1,5 +1,6 @@
 package com.unitec.user_service.controllers;
 
+
 import com.unitec.user_service.dto.UserDTO;
 import com.unitec.user_service.dto.UserResponseDTO;
 import com.unitec.user_service.dto.UserUpdateDTO;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+
 import java.util.List;
 
 @RestController
@@ -22,6 +24,7 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
 
     @PostMapping
     public ResponseEntity<UserResponseDTO> create(@Valid @RequestBody UserDTO userDTO) {

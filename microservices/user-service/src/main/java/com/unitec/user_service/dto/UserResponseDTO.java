@@ -17,6 +17,7 @@ public class UserResponseDTO {
     private String name;
     private String dni;
     private String email;
+    private String password;
     private String phone;
     private Boolean enabled;
     private ERole role;

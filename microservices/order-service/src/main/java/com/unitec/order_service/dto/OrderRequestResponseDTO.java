@@ -26,7 +26,5 @@ public class OrderRequestResponseDTO {
     private LocalDateTime completedDate;
 
     // Datos del Order
-    private String orderName; // Nombre del Order
     private Double price;
-    private Integer duration;
 }
