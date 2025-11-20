@@ -16,5 +16,5 @@ public interface UserService {
     UserResponseDTO findByEmail(String email);
     UserResponseDTO findByDni(String dni);
     List<UserResponseDTO> findByRole(ERole role);
-    List<UserResponseDTO> findEmployees(); // ADMIN y BOSS
+    List<UserResponseDTO> findEmployees();
 }

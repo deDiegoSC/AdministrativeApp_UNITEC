@@ -141,9 +141,7 @@ public class OrderRequestService {
                 orderRequest.getPaidDate(),
                 orderRequest.getEstimatedDeliveryDate(),
                 orderRequest.getCompletedDate(),
-                order.getName(), // ✅ Nombre del Order
-                order.getPrice(),
-                order.getDuration()
+                order.getPrice()
         );
     }
 }

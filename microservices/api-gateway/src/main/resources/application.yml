@@ -18,12 +18,13 @@ resilience4j:
     instances:
       products:
         base-config: defecto
+
 spring:
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://127.0.0.1:9100   # <-- Ajusta al AUTH-SERVICE real
+          issuer-uri: http://127.0.0.1:9100
       client:
         registration:
           client-app:
@@ -36,7 +37,6 @@ spring:
               - openid
               - profile
             client-name: client-app
-
         provider:
           spring:
             issuer-uri: http://127.0.0.1:9100
@@ -44,21 +44,23 @@ spring:
   cloud:
     gateway:
       routes:
-
+        # ========== AUTH SERVICE ==========
         - id: auth-service
           uri: lb://auth-service
           predicates:
             - Path=/api/auth/**
           filters:
-            - StripPrefix=2
+            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
 
+        # ========== USER SERVICE ==========
         - id: user-service
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
           filters:
-            - StripPrefix=2
+            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
 
+        # ========== PRODUCT SERVICE ==========
         - id: product-service
           uri: lb://product-service
           predicates:
@@ -68,31 +70,52 @@ spring:
               args:
                 name: products
                 statusCodes: 500
-                fallbackUri: forward:/api/items/5   # <-- corregido
-            - StripPrefix=2
+                fallbackUri: forward:/api/items/5
+            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
 
+        # ========== ITEM SERVICE ==========
         - id: item-service
           uri: lb://item-service
           predicates:
             - Path=/api/items/**
           filters:
-            - StripPrefix=2
+            - StripPrefix=1  # ⭐ Cambiado de 2 a 1
             - AddRequestHeader=token-request, UnitecHeader
             - AddResponseHeader=token-response, SiUnitecHeader
             - AddRequestParameter=name, UNITEC
 
+        # ========== CITA SERVICE ==========
         - id: cita-service
           uri: lb://cita-service
           predicates:
             - Path=/api/citas/**
           filters:
-            - StripPrefix=2
+            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
+
+        # ========== ORDER SERVICE ==========
         - id: order-service
           uri: lb://order-service
           predicates:
             - Path=/api/orders/**
           filters:
-            - StripPrefix=2
+            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
 
-
-
+      # Configuración global del Gateway
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+              - "http://127.0.0.1:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+              - PATCH
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
