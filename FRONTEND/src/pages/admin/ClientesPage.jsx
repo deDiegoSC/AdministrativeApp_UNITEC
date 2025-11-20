@@ -8,8 +8,9 @@ const emptyForm = {
   name: '',
   dni: '',
   email: '',
-  enabled:true ,
-  dateC:'',
+  password: '',
+  //enabled: '',
+  dateC: '',
   phone: ''
 };
 
@@ -34,16 +35,10 @@ export default function ClientesPage() {
   const loadClientes = async () => {
     try {
       const data = await getAllUsers();
-
-      // 👇 FILTRO DE SEGURIDAD:
-      // Si tu API devuelve empleados y clientes juntos, esto asegura que solo veamos clientes.
-      // Si tu API ya devuelve solo clientes, esto no afecta.
-      const soloClientes = data.filter(user => user.role === 'CLIENT');
-
-      setClientes(soloClientes);
+      setClientes(data);
     } catch (error) {
-      console.error("Error cargando clientes:", error);
-      toast.error("Error al conectar con el servidor");
+      console.error("Error cargando los clientes:", error);
+      toast.error("Error al cargar la lista de clientes.");
     }
   };
 
@@ -59,9 +54,11 @@ export default function ClientesPage() {
 
   const handleCreate = () => {
     setModalMode('create');
-    setFormData(emptyForm);
+    const today = new Date().toISOString().split('T')[0];
+    setFormData({ ...emptyForm, dateC: today });
     if (modalInstance) modalInstance.show();
   };
+
 
   const handleEdit = (clienteId) => {
     const cliente = clientes.find(c => c.id === clienteId);
@@ -72,25 +69,70 @@ export default function ClientesPage() {
     }
   };
 
-  const handleDelete = async (clienteId) => {
-    if (window.confirm("¿Estás seguro de eliminar este cliente?")) {
-      const deleteAction = deleteUser(clienteId);
-      
-      toast.promise(deleteAction, {
-        loading: 'Eliminando...',
-        success: 'Cliente eliminado',
-        error: 'Error al eliminar'
-      }).then(() => {
-        loadClientes();
-      }).catch(err => console.error(err));
-    }
+  const handleDelete = (clienteId) => {
+    // Mostramos un toast personalizado
+    toast((t) => (
+      <div className="d-flex flex-column gap-2">
+        <span className="fw-bold text-white">
+          ¿Estás seguro de eliminar este cliente?
+        </span>
+        <div className="d-flex justify-content-end gap-2">
+          {/* Botón Cancelar: Solo cierra el toast */}
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => toast.dismiss(t.id)}
+          >
+            Cancelar
+          </button>
+
+          {/* Botón Eliminar: Ejecuta la acción y cierra el toast */}
+          <button
+            className="btn btn-sm btn-danger"
+            onClick={() => {
+              toast.dismiss(t.id); // Cierra el toast de pregunta
+              executeDelete(clienteId); // Llama a la función real de borrado
+            }}
+          >
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000, // Se queda 5 segundos esperando respuesta
+      style: {
+        border: '1px solid #333',
+        padding: '16px',
+        color: '#333',
+      },
+    });
+  };
+  const executeDelete = async (clienteId) => {
+    // Aquí llamamos al servicio 'deleteProduct'
+    const deletePromise = deleteUser(clienteId);
+
+    toast.promise(deletePromise, {
+      loading: 'Eliminando...',
+      success: 'Producto eliminado correctamente',
+      error: 'Error al eliminar el empleado',
+    })
+      .then(() => {
+        loadClientes(); // Recargamos la tabla si tuvo éxito
+      })
+      .catch((err) => console.error("Error delete:", err));
   };
 
   const handleSave = (e) => {
     e.preventDefault();
-    
-    // Aseguramos que se envíe como CLIENT
-    const dataToSend = { ...formData, role: 'CLIENT' };
+
+    const dataToSend = {
+      name: formData.name,
+      dni: formData.dni,
+      email: formData.email,
+      password: formData.password,
+      dateC: formData.dateC,
+      phone: formData.phone
+    };
+
 
     const saveAction = modalMode === 'create'
       ? createUser(dataToSend)
@@ -101,15 +143,19 @@ export default function ClientesPage() {
       success: modalMode === 'create' ? 'Cliente creado!' : 'Cliente actualizado!',
       error: 'Error al guardar.',
     })
-    .then(() => {
-      loadClientes();
-      if (modalInstance) modalInstance.hide();
-      setFormData(emptyForm);
-    })
-    .catch((err) => console.error(err));
+      .then(() => {
+        loadClientes();
+        if (modalInstance) modalInstance.hide();
+        setFormData(emptyForm);
+      })
+      .catch((error) => {
+        // 4. Bloque .catch(): Solo para loguear en consola, el toast ya mostró el error visualmente
+        console.error("Error en la operación:", error);
+      });
   };
+
   const transparentInputStyle = {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)', 
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.2)',
     color: 'white'
   };
@@ -145,37 +191,43 @@ export default function ClientesPage() {
             >
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                 <tr>
-                  <th scope="col" className="text-white fw-blol fs-4">Nombre</th>
-                  <th scope="col" className="text-white">DNI / RUC</th>
-                  <th scope="col" className="text-white">Teléfono</th>
-                  <th scope="col" className="text-white">Email</th>
-                  <th scope="col" className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                  <th scope="col" className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
+                  <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
+                  <th className="text-white ">Nombre</th>
+                  <th className="text-white">DNI/RUC</th>
+                  <th className="text-white">Email</th>
+                  {/*<th className="text-white">Estado</th>*/}
+                  <th className="text-white text-center">Fecha de Creacion</th>
+                  <th className="text-white">Celular</th>
+                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
+                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
               </thead>
               <tbody className='fw-light fs-5'>
-                
-                  {clientes.map((cliente) => (
-                    <tr key={cliente.id}>
-                      <td>{cliente.name}</td>
-                      <td>{cliente.ruc}</td>
-                      <td>{cliente.phone}</td>
-                      <td>{cliente.email}</td>
-                      <td className="text-center">
-                        <button className="btn btn-outline-light btn-sm" 
+
+                {clientes.map((cliente) => (
+                  <tr key={cliente.id}>
+                    <td className="fw-bold">{cliente.id}</td>
+                    <td>{cliente.name}</td>
+                    <td>{cliente.dni}</td>
+                    <td>{cliente.email}</td>
+                    {/*<td>{cliente.enabled}</td>*/}
+                    <td className='text-center'>{cliente.dateC}</td>
+                    <td>{cliente.phone}</td>
+                    <td className="text-center">
+                      <button className="btn btn-outline-light btn-sm"
                         onClick={() => handleEdit(cliente.id)}>
-                          <i className="bi bi-pencil-square"></i>
-                        </button>
-                      </td>
-                      <td className="text-center">
-                        <button className="btn btn-outline-danger btn-sm" 
+                        <i className="bi bi-pencil-square"></i>
+                      </button>
+                    </td>
+                    <td className="text-center">
+                      <button className="btn btn-outline-danger btn-sm"
                         onClick={() => handleDelete(cliente.id)}>
-                          <i className="bi bi-trash"></i>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                
+                        <i className="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+
               </tbody>
             </table>
           </div>
@@ -199,29 +251,56 @@ export default function ClientesPage() {
                 <h5 className="modal-title fw-bold">
                   {modalMode === 'create' ? 'Añadir Cliente' : 'Editar Cliente'}
                 </h5>
-                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button"
+                  className="btn-close btn-close-white"
+                  data-bs-dismiss="modal"></button>
               </div>
               <div className="modal-body">
-                
+                {modalMode === 'edit' && (
+                  <div className="mb-3">
+                    <label className="form-label text-white-50">ID</label>
+                    <input
+                      type="text"
+                      className="form-control shadow-none"
+                      value={formData.id || ''}
+                      readOnly
+                      disabled
+                      style={{ ...transparentInputStyle, opacity: 0.6, cursor: 'not-allowed' }}
+                    />
+                  </div>
+                )}
+
                 <div className="mb-3">
-                  <label className="form-label text-white-50">Nombre / Razón Social</label>
-                  <input type="text" className="form-control shadow-none" name="name" value={formData.name} onChange={handleFormChange} style={transparentInputStyle} required />
+                  <label className="form-label text-white-50">Nombre</label>
+                  <input type="text" className="form-control shadow-none" name="name"
+                    value={formData.name} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
-                
+
                 <div className="mb-3">
                   <label className="form-label text-white-50">DNI / RUC</label>
-                  <input type="text" className="form-control shadow-none" name="ruc" value={formData.ruc} onChange={handleFormChange} style={transparentInputStyle} />
+                  <input type="text" className="form-control shadow-none" name="dni" value={formData.dni} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
-                
-                <div className="mb-3">
-                  <label className="form-label text-white-50">Teléfono</label>
-                  <input type="text" className="form-control shadow-none" name="phone" value={formData.phone} onChange={handleFormChange} style={transparentInputStyle} />
-                </div>
-                
+
                 <div className="mb-3">
                   <label className="form-label text-white-50">Email</label>
-                  <input type="email" className="form-control shadow-none" name="email" value={formData.email} onChange={handleFormChange} style={transparentInputStyle} />
+                  <input type="email" className="form-control shadow-none" name="email" value={formData.email} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
+                <div className="mb-3">
+                  <label className="form-label text-white-50">Contraseña</label>
+                  <input type="password" className="form-control shadow-none" name="password" value={formData.password} onChange={handleFormChange} style={transparentInputStyle} required />
+                </div>
+                <div className='row'>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Fecha</label>
+                    <input type="date" className="form-control shadow-none" name="dateC" value={formData.dateC} onChange={handleFormChange} style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Celular</label>
+                    <input type="text" className="form-control shadow-none" name="phone" value={formData.phone} onChange={handleFormChange} style={transparentInputStyle} required />
+                  </div>
+                </div>
+
 
               </div>
               <div className="modal-footer">

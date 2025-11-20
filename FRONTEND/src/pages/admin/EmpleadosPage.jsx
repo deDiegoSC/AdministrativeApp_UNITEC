@@ -1,14 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
+import toast from 'react-hot-toast';
+import { getAllEmployee, createEmployee, updateEmployee, deleteEmployee } from '../../services/userService';
 
-const initialEmpleados = [
-  { id: 1, nombre: 'Admin General', email: 'admin@unitec.com', rol: 'Administrador' },
-  { id: 2, nombre: 'Juan Pérez', email: 'juan.perez@unitec.com', rol: 'Empleado' },
-];
+const emptyForm = {
+  id: null,
+  name: '',
+  dni: '',
+  email: '',
+  password: '',
+  //enabled: '',
+  dateC: '',
+  phone: ''
+};
 
-const emptyForm = { id: null, nombre: '', email: '', rol: 'Empleado', password: '' };
 
 export default function EmpleadosPage() {
-  const [empleados, setEmpleados] = useState(initialEmpleados);
+  const [empleados, setEmpleados] = useState([]);
   const modalRef = useRef(null);
   const [modalInstance, setModalInstance] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
@@ -21,6 +28,21 @@ export default function EmpleadosPage() {
     }
   }, []);
 
+  useEffect(() => {
+    loadEmpleados();
+  }, []);
+
+  const loadEmpleados = async () => {
+    try {
+      const data = await getAllEmployee();
+      setEmpleados(data);
+    } catch (error) {
+      console.error("Error cargando los empleados:", error);
+      toast.error("Error al cargar la lista de empleados.");
+    }
+  };
+
+
   const handleFormChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -28,7 +50,8 @@ export default function EmpleadosPage() {
 
   const handleCreate = () => {
     setModalMode('create');
-    setFormData(emptyForm);
+    const today = new Date().toISOString().split('T')[0];
+    setFormData({ ...emptyForm, dateC: today });
     if (modalInstance) modalInstance.show();
   };
 
@@ -36,31 +59,96 @@ export default function EmpleadosPage() {
     const empleado = empleados.find(e => e.id === empleadoId);
     if (empleado && modalInstance) {
       setModalMode('edit');
-      setFormData({ ...empleado, password: '' });
+      setFormData(empleado);
       modalInstance.show();
     }
   };
 
   const handleDelete = (empleadoId) => {
-    if (empleadoId === 1) { alert("No se puede eliminar al Admin."); return; }
-    if (window.confirm("¿Eliminar empleado?")) {
-      setEmpleados(empleados.filter(e => e.id !== empleadoId));
-    }
+    // Mostramos un toast personalizado
+    toast((t) => (
+      <div className="d-flex flex-column gap-2">
+        <span className="fw-bold text-white">
+          ¿Estás seguro de eliminar este cliente?
+        </span>
+        <div className="d-flex justify-content-end gap-2">
+          {/* Botón Cancelar: Solo cierra el toast */}
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => toast.dismiss(t.id)}
+          >
+            Cancelar
+          </button>
+
+          {/* Botón Eliminar: Ejecuta la acción y cierra el toast */}
+          <button
+            className="btn btn-sm btn-danger"
+            onClick={() => {
+              toast.dismiss(t.id); // Cierra el toast de pregunta
+              executeDelete(empleadoId); // Llama a la función real de borrado
+            }}
+          >
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000, // Se queda 5 segundos esperando respuesta
+      style: {
+        border: '1px solid #333',
+        padding: '16px',
+        color: '#333',
+      },
+    });
+  };
+
+  const executeDelete = async (empleadoId) => {
+    // Aquí llamamos al servicio 'deleteProduct'
+    const deletePromise = deleteEmployee(empleadoId);
+
+    toast.promise(deletePromise, {
+      loading: 'Eliminando...',
+      success: 'Producto eliminado correctamente',
+      error: 'Error al eliminar el empleado',
+    })
+      .then(() => {
+        loadClientes(); // Recargamos la tabla si tuvo éxito
+      })
+      .catch((err) => console.error("Error delete:", err));
   };
 
   const handleSave = (e) => {
     e.preventDefault();
-    if (modalMode === 'create') {
-      const newEmpleado = { ...formData, id: new Date().getTime() };
-      setEmpleados([...empleados, newEmpleado]);
-    } else if (modalMode === 'edit') {
-      setEmpleados(empleados.map(e => e.id === formData.id ? { ...e, ...formData } : e));
-    }
-    if (modalInstance) modalInstance.hide();
-    setFormData(emptyForm);
-  };
 
-  const getRolBadge = (rol) => rol === 'Administrador' ? 'bg-unitec-primary text-white' : 'bg-secondary text-white';
+    const dataToSend = {
+      name: formData.name,
+      dni: formData.dni,
+      email: formData.email,
+      password: formData.password,
+      dateC: formData.dateC,
+      phone: formData.phone
+    };
+
+
+    const saveAction = modalMode === 'create'
+      ? createEmployee(dataToSend)
+      : updateEmployee(formData.id, dataToSend);
+
+    toast.promise(saveAction, {
+      loading: 'Guardando...',
+      success: modalMode === 'create' ? 'Cliente creado!' : 'Cliente actualizado!',
+      error: 'Error al guardar.',
+    })
+      .then(() => {
+        loadEmpleados();
+        if (modalInstance) modalInstance.hide();
+        setFormData(emptyForm);
+      })
+      .catch((error) => {
+        // 4. Bloque .catch(): Solo para loguear en consola, el toast ya mostró el error visualmente
+        console.error("Error en la operación:", error);
+      });
+  };
 
   const transparentInputStyle = {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
@@ -89,9 +177,13 @@ export default function EmpleadosPage() {
               }}>
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                 <tr>
-                  <th className="text-white fw-bold fs-4">Nombre</th>
+                  <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
+                  <th className="text-white ">Nombre</th>
+                  <th className="text-white">DNI/RUC</th>
                   <th className="text-white">Email</th>
-                  <th className="text-white">Rol</th>
+                  {/*<th className="text-white">Estado</th>*/}
+                  <th className="text-white text-center">Fecha de Creacion</th>
+                  <th className="text-white">Celular</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
@@ -99,9 +191,13 @@ export default function EmpleadosPage() {
               <tbody className='fw-light fs-5'>
                 {empleados.map((empleado) => (
                   <tr key={empleado.id}>
-                    <td>{empleado.nombre}</td>
+                    <td className="fw-bold">{empleado.id}</td>
+                    <td>{empleado.name}</td>
+                    <td>{empleado.dni}</td>
                     <td>{empleado.email}</td>
-                    <td><span className={`badge ${getRolBadge(empleado.rol)}`}>{empleado.rol}</span></td>
+                    {/*<td>{cliente.enabled}</td>*/}
+                    <td className='text-center'>{empleado.dateC}</td>
+                    <td>{empleado.phone}</td>
                     <td className="text-center">
                       <button className="btn btn-outline-light btn-sm" onClick={() => handleEdit(empleado.id)} disabled={empleado.id === 1}>
                         <i className="bi bi-pencil-square"></i>
@@ -119,6 +215,7 @@ export default function EmpleadosPage() {
           </div>
         </div>
       </div>
+
       <div className="modal fade" id="empleadoModal" tabIndex="-1" aria-hidden="true" ref={modalRef}>
         <div className="modal-dialog">
           <div className="modal-content bg-dark text-white">
@@ -130,25 +227,52 @@ export default function EmpleadosPage() {
                 <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
               <div className="modal-body">
+                {modalMode === 'edit' && (
+                  <div className="mb-3">
+                    <label className="form-label text-white-50">ID</label>
+                    <input
+                      type="text"
+                      className="form-control shadow-none"
+                      value={formData.id || ''}
+                      readOnly
+                      disabled
+                      style={{ ...transparentInputStyle, opacity: 0.6, cursor: 'not-allowed' }}
+                    />
+                  </div>
+                )}
+
                 <div className="mb-3">
-                  <label className="form-label text-white-50">Nombre Completo</label>
-                  <input type="text" className="form-control shadow-none" name="nombre" value={formData.nombre} onChange={handleFormChange} style={transparentInputStyle} required />
+                  <label className="form-label text-white-50">Nombre</label>
+                  <input type="text" className="form-control shadow-none" name="name"
+                    value={formData.name} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
+
+                <div className="mb-3">
+                  <label className="form-label text-white-50">DNI / RUC</label>
+                  <input type="text" className="form-control shadow-none" name="dni" value={formData.dni} onChange={handleFormChange} style={transparentInputStyle} required />
+                </div>
+
                 <div className="mb-3">
                   <label className="form-label text-white-50">Email</label>
                   <input type="email" className="form-control shadow-none" name="email" value={formData.email} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label text-white-50">Rol</label>
-                  <select className="form-select shadow-none" name="rol" value={formData.rol} onChange={handleFormChange} style={transparentInputStyle}>
-                    <option value="Empleado" className="text-dark">Empleado</option>
-                    <option value="Administrador" className="text-dark">Administrador</option>
-                  </select>
+                  <label className="form-label text-white-50">Contraseña</label>
+                  <input type="password" className="form-control shadow-none" name="password" value={formData.password} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
-                <div className="mb-3">
-                  <label className="form-label text-white-50">{modalMode === 'create' ? 'Contraseña' : 'Nueva Contraseña (opcional)'}</label>
-                  <input type="password" className="form-control shadow-none" name="password" value={formData.password} onChange={handleFormChange} style={transparentInputStyle} placeholder={modalMode === 'edit' ? 'Dejar en blanco para no cambiar' : ''} required={modalMode === 'create'} />
+                <div className="row">
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Fecha</label>
+                    <input type="date" className="form-control shadow-none" name="dateC" value={formData.dateC} onChange={handleFormChange} style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Celular</label>
+                    <input type="text" className="form-control shadow-none" name="phone" value={formData.phone} onChange={handleFormChange} style={transparentInputStyle} required />
+                  </div>
                 </div>
+
+
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>

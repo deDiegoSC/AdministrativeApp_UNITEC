@@ -40,7 +40,7 @@ function ProductRow({ product, quantities, handleChange }) {
           {product.name}
         </label>
       </td>
-      
+
       {/* Cantidad Blanco/Negro */}
       <td style={{ minWidth: '100px' }}>
         <input
@@ -52,10 +52,10 @@ function ProductRow({ product, quantities, handleChange }) {
           min="0"
         />
       </td>
-      
+
       {/* Precio B/N */}
       <td className="text-center">{product.bw.toFixed(2)}</td>
-      
+
       {/* Cantidad Color */}
       <td style={{ minWidth: '100px' }}>
         <input
@@ -114,20 +114,176 @@ export default function PedidosPage() {
     // setQuantities({});
   };
 
-  return (
-    <div className="container-fluid">
-      {/* Título (con tu color Naranja Ladrillo) */}
-      <h1 className="h3 mb-4 text-unitec-accent fw-bold">
-        BOLETA DE PRODUCTOS
-      </h1>
+  const inputStyle = {
+    backgroundColor: 'transparent',
+    border: 'none',
+    borderBottom: '1px solid rgba(255, 255, 255, 0.5)',
+    borderRadius: 0,
+    color: 'white',
+    padding: '10px 0',
+    
+  };
 
-      <div className="row">
+  const labelStyle = {
+    color: 'rgba(255, 255, 255, 0.7)',
+    textTransform: 'uppercase',
+    fontSize: '0.8rem',
+    letterSpacing: '1px',
+    marginBottom: '5px'
+  };
+  const styles = {
+    input: {
+      backgroundColor: 'transparent',
+      border: 'none',
+      borderBottom: '1px solid rgba(255, 255, 255, 0.5)',
+      borderRadius: 0,
+      color: 'white',
+      width: '50%',
+      height: '30px',
+      color: 'black'
+    },
+    label: {
+      color: 'rgba(255, 255, 255, 0.7)',
+      textTransform: 'uppercase',
+      fontSize: '0.8rem',
+      letterSpacing: '1px',
+      marginBottom: '5px',
+    },
+    overlay: {
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    },
+    formColumn: {
+      backgroundColor: 'rgba(33, 37, 41, 0.50)',
+      backdropFilter: 'blur(10px)',
+    }
+  };
+
+  return (
+    <div className="container-fluid position-relative pt-4 py-5" style={{ zIndex: 1 }}>
+      <div className="d-flex justify-content-between align-items-center mb-4 text-white">
+        <h1 className="h2 fw-bold ps-3">
+          Boletas de Productos
+        </h1>
+      </div>
+      <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
+        {/* 'row g-0' es el contenedor flexible. g-0 quita espacios entre columnas */}
+        <div className='row g-0'>
+
+          {/* 1. COLUMNA IZQUIERDA: FORMULARIO (50%) */}
+          {/* Nota: Le damos el color de fondo al contenedor de la columna */}
+          <div className="col-lg-6 p-4" style={{ backgroundColor: 'rgba(33, 37, 41, 0.30)' }}>
+            <table
+              className="table table-hover align-middle fs-5"
+              style={{
+                '--bs-table-bg': 'transparent',
+                '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.4)',
+                '--bs-table-border-color': 'rgba(255, 255, 255, 0.54)',
+                '--bs-table-color': 'white'
+              }}>
+              <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
+                <tr>
+                  <th className="text-white"style={{ width: '5%' }}>IMPRESIÓN</th>
+                  <th className="text-white" style={{ width: '5%' }}>CANTIDAD</th>
+                  <th className="text-white text-center"style={{ width: '20%' }}>PRECIO</th>
+                  <th className="text-white"style={{ width: '20%' }}>COLOR</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{height: '35px'}}>
+                  <td>A4</td>
+                  <td>0.15<input className='ms-2 ps-2' style={styles.input}/></td>
+                  <td className='text-center'>0.15</td>
+                  <td><input style={styles.input} /></td>
+                </tr>
+                <tr>
+                  <td>A3</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.00</td>
+                  <td><input style={styles.input} /></td>
+                </tr>
+                <tr>
+                  <td>A2</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>2.50</td>
+                  <td><input style={styles.input} /></td>
+                </tr>
+                <tr>
+                  <td>A1</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>4.50</td>
+                  <td><input style={styles.input} /></td>
+                </tr>
+                <tr>
+                  <td>A0</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>8.50</td>
+                  <td><input style={styles.input} /></td>
+                </tr>
+                <tr>
+                  <td>DISCO</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.50</td>
+                </tr>
+                <tr>
+                  <td>QUEMADO</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.50</td>
+                </tr>
+                <tr>
+                  <td>SOBRE A4</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.00</td>
+                </tr>
+                <tr>
+                  <td>SOBRE A3</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.50</td>
+                </tr>
+                <tr>
+                  <td>FAIL</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>0.30</td>
+                </tr>
+                <tr>
+                  <td>MICA A4</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>0.50</td>
+                </tr>
+                <tr>
+                  <td>MICA A3</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.00</td>
+                </tr>
+                <tr>
+                  <td>LAPIZ</td>
+                  <td><input style={styles.input}/></td>
+                  <td className='text-center'>1.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* 2. COLUMNA DERECHA: IMAGEN/BRANDING (50%) */}
+          {/* Esta columna es HERMANA de la anterior, no hija */}
+          <div
+            className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative"
+            style={{ backgroundColor: 'rgba(33, 37, 41, 0.20)' }}
+          >
+            <div className="position-relative text-center text-white p-4">
+              <h2 className="fw-bold display-5">ÚNETE A UNITEC</h2>
+              <p className="mt-3 lead">Accede a servicios de topografía de alta precisión y gestiona tus proyectos eficientemente.</p>
+            </div>
+          </div>
+
+        </div> {/* Fin del row */}
+      </div> {/* Fin del card */}
+      <div className="row shadow-lg border-0 bg-transparent" >
         {/* Columna Izquierda: Formulario */}
-        <div className="col-lg-8">
-          <div className="card shadow-sm border-0">
-            <div className="card-body p-4">
+        <div className="col-lg-8 " >
+          <div className="card shadow-sm border-0" >
+            <div className="card-body p-4" >
               <form onSubmit={handleSubmit}>
-                <table className="table">
+                <table className="table " >
                   {/* Encabezados */}
                   <thead>
                     <tr className="text-uppercase" style={{ fontSize: '0.9rem' }}>
@@ -149,9 +305,9 @@ export default function PedidosPage() {
                     ))}
                   </tbody>
                 </table>
-                
+
                 <hr />
-                
+
                 {/* Total */}
                 <div className="d-flex justify-content-between align-items-center mt-4">
                   <h3 className="h5 mb-0 fw-bold">TOTAL DE LOS PRODUCTOS:</h3>
@@ -159,10 +315,10 @@ export default function PedidosPage() {
                     {total.toFixed(2)} SOLES
                   </h3>
                 </div>
-                
+
                 {/* Botón de Registrar (Naranja Ladrillo) */}
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   className="btn btn-unitec-cta btn-lg mt-4"
                 >
                   Registrar Productos
@@ -177,11 +333,11 @@ export default function PedidosPage() {
           <div className="card shadow-sm border-0">
             <div className="card-body p-4">
               <h5 className="fw-bold">Pre-visualización de Boleta</h5>
-              <div 
-                className="border-dashed mt-3" 
-                style={{ 
-                  border: '2px dashed #BDBDBA', 
-                  borderRadius: '8px', 
+              <div
+                className="border-dashed mt-3"
+                style={{
+                  border: '2px dashed #BDBDBA',
+                  borderRadius: '8px',
                   height: '400px',
                   padding: '1rem',
                   backgroundColor: '#f8f9fa'

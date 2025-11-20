@@ -57,17 +57,19 @@ const AdminSidebar = () => {
             Reporte de ventas
           </NavLink>
         </li>
-        <li className="nav-item flex-fill nav-rect-vertical">
-          <NavLink to="/admin/clientes" className="nav-link text-white fs-5">
-            <i className="bi bi-person-plus-fill me-3"></i>
-            Clientes
-          </NavLink>
-        </li>
 
         <li className="nav-item flex-fill nav-rect-vertical">
           <NavLink to="/admin/citas" className="nav-link text-white fs-5">
             <i className="bi bi-calendar-check me-3"></i>
             Citas
+          </NavLink>
+        </li>
+
+        
+        <li className="nav-item flex-fill nav-rect-vertical">
+          <NavLink to="/admin/pedidos-especiales" className="nav-link text-white fs-5">
+            <i className="bi bi-file-earmark-text me-3"></i>
+            Pedidos Especiales
           </NavLink>
         </li>
 
@@ -79,16 +81,16 @@ const AdminSidebar = () => {
         </li>
 
         <li className="nav-item flex-fill nav-rect-vertical">
-          <NavLink to="/admin/empleados" className="nav-link text-white fs-5">
-            <i className="bi bi-person-vcard-fill me-3"></i>
-            Empleados
+          <NavLink to="/admin/clientes" className="nav-link text-white fs-5">
+            <i className="bi bi-person-plus-fill me-3"></i>
+            Clientes
           </NavLink>
         </li>
 
         <li className="nav-item flex-fill nav-rect-vertical">
-          <NavLink to="/admin/pedidos-especiales" className="nav-link text-white fs-5">
-            <i className="bi bi-file-earmark-text me-3"></i>
-            Pedidos Especiales
+          <NavLink to="/admin/empleados" className="nav-link text-white fs-5">
+            <i className="bi bi-person-vcard-fill me-3"></i>
+            Empleados
           </NavLink>
         </li>
         <li className="nav-item flex-fill nav-rect-vertical">

@@ -74,7 +74,7 @@ export default function ProductosPage() {
         </span>
         <div className="d-flex justify-content-end gap-2">
           {/* Botón Cancelar: Solo cierra el toast */}
-          <button 
+          <button
             className="btn btn-sm btn-secondary"
             onClick={() => toast.dismiss(t.id)}
           >
@@ -82,7 +82,7 @@ export default function ProductosPage() {
           </button>
 
           {/* Botón Eliminar: Ejecuta la acción y cierra el toast */}
-          <button 
+          <button
             className="btn btn-sm btn-danger"
             onClick={() => {
               toast.dismiss(t.id); // Cierra el toast de pregunta
@@ -101,6 +101,22 @@ export default function ProductosPage() {
         color: '#333',
       },
     });
+  };
+
+  // --- 2. FUNCIÓN QUE EJECUTA EL BORRADO (LÓGICA) ---
+  const executeDelete = async (productId) => {
+    // Aquí llamamos al servicio 'deleteProduct'
+    const deletePromise = deleteProduct(productId);
+
+    toast.promise(deletePromise, {
+      loading: 'Eliminando...',
+      success: 'Producto eliminado correctamente',
+      error: 'Error al eliminar el producto',
+    })
+      .then(() => {
+        loadProducts(); // Recargamos la tabla si tuvo éxito
+      })
+      .catch((err) => console.error("Error delete:", err));
   };
 
   const handleSave = (e) => { // Quitamos 'async' aquí porque usaremos promesas
@@ -210,7 +226,8 @@ export default function ProductosPage() {
             <form onSubmit={handleSave}>
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">{modalMode === 'create' ? 'Añadir Producto' : 'Editar Producto'}</h5>
-                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" 
+                className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
 
               <div className="modal-body">
