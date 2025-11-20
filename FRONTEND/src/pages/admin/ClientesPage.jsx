@@ -8,10 +8,12 @@ const emptyForm = {
   name: '',
   dni: '',
   email: '',
+  phone: '',
   password: '',
   //enabled: '',
-  dateC: '',
-  phone: ''
+  role: '',
+  dateC: ''
+
 };
 
 export default function ClientesPage() {
@@ -128,9 +130,10 @@ export default function ClientesPage() {
       name: formData.name,
       dni: formData.dni,
       email: formData.email,
+      phone: formData.phone,
       password: formData.password,
-      dateC: formData.dateC,
-      phone: formData.phone
+      role: 'USER',
+      dateC: formData.dateC
     };
 
 
@@ -159,7 +162,12 @@ export default function ClientesPage() {
     border: '1px solid rgba(255, 255, 255, 0.2)',
     color: 'white'
   };
-
+  const getRolBadge = (role) => {
+    switch (role) {
+      case 'USER': return 'bg-secondary text-dark';
+      default: return 'bg-light text-dark';
+    }
+  };
   return (
     <>
       <div className="container-fluid position-relative py-5" style={{ zIndex: 1 }}>
@@ -195,9 +203,10 @@ export default function ClientesPage() {
                   <th className="text-white ">Nombre</th>
                   <th className="text-white">DNI/RUC</th>
                   <th className="text-white">Email</th>
-                  {/*<th className="text-white">Estado</th>*/}
-                  <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-white">Celular</th>
+                  {/*<th className="text-white">Estado</th>*/}
+                  <th className="text-white ">ROL</th>
+                  <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
@@ -210,9 +219,11 @@ export default function ClientesPage() {
                     <td>{cliente.name}</td>
                     <td>{cliente.dni}</td>
                     <td>{cliente.email}</td>
-                    {/*<td>{cliente.enabled}</td>*/}
-                    <td className='text-center'>{cliente.dateC}</td>
                     <td>{cliente.phone}</td>
+                    {/*<td>{cliente.enabled}</td>*/}
+                    <td><span className={`badge ${getRolBadge(cliente.role)}`}>{cliente.role}</span></td>
+                    <td className='text-center'>{cliente.dateC}</td>
+
                     <td className="text-center">
                       <button className="btn btn-outline-light btn-sm"
                         onClick={() => handleEdit(cliente.id)}>
@@ -276,30 +287,52 @@ export default function ClientesPage() {
                     value={formData.name} onChange={handleFormChange}
                     style={transparentInputStyle} required />
                 </div>
+                <div className='row'>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">DNI / RUC</label>
+                    <input type="text" className="form-control shadow-none" name="dni"
+                      value={formData.dni} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Rol</label>
+                    <input type="text" className="form-control shadow-none" name="role"
+                      value={formData.role || "USER"} onChange={handleFormChange}
+                      readOnly
+                      style={transparentInputStyle} required />
 
-                <div className="mb-3">
-                  <label className="form-label text-white-50">DNI / RUC</label>
-                  <input type="text" className="form-control shadow-none" name="dni" value={formData.dni} onChange={handleFormChange} style={transparentInputStyle} required />
+                  </div>
                 </div>
+
 
                 <div className="mb-3">
                   <label className="form-label text-white-50">Email</label>
-                  <input type="email" className="form-control shadow-none" name="email" value={formData.email} onChange={handleFormChange} style={transparentInputStyle} required />
-                </div>
-                <div className="mb-3">
-                  <label className="form-label text-white-50">Contraseña</label>
-                  <input type="password" className="form-control shadow-none" name="password" value={formData.password} onChange={handleFormChange} style={transparentInputStyle} required />
+                  <input type="email" className="form-control shadow-none" name="email"
+                    value={formData.email} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
                 <div className='row'>
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Fecha</label>
-                    <input type="date" className="form-control shadow-none" name="dateC" value={formData.dateC} onChange={handleFormChange} style={transparentInputStyle} required />
+                    <input type="date" className="form-control shadow-none" name="dateC"
+                      value={formData.dateC} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
                   </div>
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Celular</label>
-                    <input type="text" className="form-control shadow-none" name="phone" value={formData.phone} onChange={handleFormChange} style={transparentInputStyle} required />
+                    <input type="text" className="form-control shadow-none" name="phone"
+                      value={formData.phone} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
                   </div>
                 </div>
+
+                <div className="mb-3">
+                  <label className="form-label text-white-50">Contraseña</label>
+                  <input type="password" className="form-control shadow-none" name="password"
+                    value={formData.password} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
+                </div>
+
 
 
               </div>

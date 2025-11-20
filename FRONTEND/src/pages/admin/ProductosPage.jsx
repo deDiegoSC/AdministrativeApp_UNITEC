@@ -226,8 +226,8 @@ export default function ProductosPage() {
             <form onSubmit={handleSave}>
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">{modalMode === 'create' ? 'Añadir Producto' : 'Editar Producto'}</h5>
-                <button type="button" 
-                className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button"
+                  className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
 
               <div className="modal-body">
@@ -248,19 +248,41 @@ export default function ProductosPage() {
 
                 <div className="mb-3">
                   <label className="form-label text-white-50">Nombre</label>
-                  <input type="text" className="form-control shadow-none" name="name" value={formData.name} onChange={handleFormChange} style={transparentInputStyle} required />
+                  <input
+                    type="text"
+                    className="form-control shadow-none"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleFormChange}
+                    style={transparentInputStyle}
+                    required />
                 </div>
 
                 <div className="mb-3">
                   <label className="form-label text-white-50">Descripción</label>
                   {/* OJO: name="description" para coincidir con el backend */}
-                  <textarea className="form-control shadow-none" name="description" value={formData.description} onChange={handleFormChange} style={transparentInputStyle} rows="2"></textarea>
+                  <textarea
+                    className="form-control shadow-none"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleFormChange}
+                    style={transparentInputStyle}
+                    rows="2"></textarea>
                 </div>
 
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Precio (S/)</label>
-                    <input type="number" className="form-control shadow-none" name="price" value={formData.price} onChange={handleFormChange} style={transparentInputStyle} step="0.01" min="0" required />
+                    <input
+                      type="number"
+                      className="form-control shadow-none"
+                      name="price"
+                      value={formData.price}
+                      onChange={handleFormChange}
+                      style={transparentInputStyle}
+                      step="0.01"
+                      min="0"
+                      required />
                   </div>
 
                   <div className="col-md-6 mb-3">
