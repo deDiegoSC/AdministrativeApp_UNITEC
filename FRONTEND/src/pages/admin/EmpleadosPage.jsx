@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { getAllEmployee, createEmployee, updateEmployee, deleteEmployee } from '../../services/userService';
+import { getAllEmployee, createUser, updateUser, deleteUser } from '../../services/userService';
 
 const emptyForm = {
   id: null,
   name: '',
   dni: '',
   email: '',
+  phone: '',
   password: '',
   //enabled: '',
-  dateC: '',
-  phone: ''
+  role: '',
+  dateC: ''
+
 };
 
 
@@ -104,7 +106,7 @@ export default function EmpleadosPage() {
 
   const executeDelete = async (empleadoId) => {
     // Aquí llamamos al servicio 'deleteProduct'
-    const deletePromise = deleteEmployee(empleadoId);
+    const deletePromise = deleteUser(empleadoId);
 
     toast.promise(deletePromise, {
       loading: 'Eliminando...',
@@ -112,7 +114,7 @@ export default function EmpleadosPage() {
       error: 'Error al eliminar el empleado',
     })
       .then(() => {
-        loadClientes(); // Recargamos la tabla si tuvo éxito
+        loadEmpleados(); // Recargamos la tabla si tuvo éxito
       })
       .catch((err) => console.error("Error delete:", err));
   };
@@ -124,15 +126,16 @@ export default function EmpleadosPage() {
       name: formData.name,
       dni: formData.dni,
       email: formData.email,
+      phone: formData.phone,
       password: formData.password,
-      dateC: formData.dateC,
-      phone: formData.phone
+      role: formData.role,
+      dateC: formData.dateC
     };
 
 
     const saveAction = modalMode === 'create'
-      ? createEmployee(dataToSend)
-      : updateEmployee(formData.id, dataToSend);
+      ? createUser(dataToSend)
+      : updateUser(formData.id, dataToSend);
 
     toast.promise(saveAction, {
       loading: 'Guardando...',
@@ -154,6 +157,13 @@ export default function EmpleadosPage() {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.2)',
     color: 'white'
+  };
+  const getRolBadge = (role) => {
+    switch (role) {
+      case 'BOSS': return 'bg-danger text-dark';
+      case 'ADMIN': return 'bg-success text-dark';
+      default: return 'bg-light text-dark';
+    }
   };
 
   return (
@@ -181,9 +191,10 @@ export default function EmpleadosPage() {
                   <th className="text-white ">Nombre</th>
                   <th className="text-white">DNI/RUC</th>
                   <th className="text-white">Email</th>
-                  {/*<th className="text-white">Estado</th>*/}
-                  <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-white">Celular</th>
+                  {/*<th className="text-white">Estado</th>*/}
+                  <th className="text-white">ROL</th>
+                  <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
@@ -195,9 +206,11 @@ export default function EmpleadosPage() {
                     <td>{empleado.name}</td>
                     <td>{empleado.dni}</td>
                     <td>{empleado.email}</td>
+                    <td>{empleado.phone}</td>
+                    <td><span className={`badge ${getRolBadge(empleado.role)}`}>{empleado.role}</span></td>
                     {/*<td>{cliente.enabled}</td>*/}
                     <td className='text-center'>{empleado.dateC}</td>
-                    <td>{empleado.phone}</td>
+
                     <td className="text-center">
                       <button className="btn btn-outline-light btn-sm" onClick={() => handleEdit(empleado.id)} disabled={empleado.id === 1}>
                         <i className="bi bi-pencil-square"></i>
@@ -247,15 +260,30 @@ export default function EmpleadosPage() {
                     value={formData.name} onChange={handleFormChange}
                     style={transparentInputStyle} required />
                 </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-white-50">DNI / RUC</label>
-                  <input type="text" className="form-control shadow-none" name="dni" value={formData.dni} onChange={handleFormChange} style={transparentInputStyle} required />
+                <div className='row'>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">DNI / RUC</label>
+                    <input type="text" className="form-control shadow-none" name="dni"
+                      value={formData.dni} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">ROL</label>
+                    <select className="form-select bg-dark text-white border-secondary" name="role"
+                      value={formData.role} onChange={handleFormChange} style={transparentInputStyle} required>
+                      <option value="-" className="text-white">-</option>
+                      <option value="BOSS" className="text-white">BOSS</option>
+                      <option value="ADMIN" className="text-white">ADMIN</option>
+                    </select>
+                  </div>
                 </div>
+
 
                 <div className="mb-3">
                   <label className="form-label text-white-50">Email</label>
-                  <input type="email" className="form-control shadow-none" name="email" value={formData.email} onChange={handleFormChange} style={transparentInputStyle} required />
+                  <input type="email" className="form-control shadow-none" name="email"
+                    value={formData.email} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
                 <div className="mb-3">
                   <label className="form-label text-white-50">Contraseña</label>
