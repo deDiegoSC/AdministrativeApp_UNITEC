@@ -292,7 +292,8 @@ export default function EmpleadosPage() {
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Fecha</label>
-                    <input type="date" className="form-control shadow-none" name="dateC" value={formData.dateC} onChange={handleFormChange} style={transparentInputStyle} required />
+                    <input type="date" className="form-control shadow-none" name="dateC" 
+                    value={formData.dateC} onChange={handleFormChange} style={transparentInputStyle} required />
                   </div>
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Celular</label>

@@ -25,6 +25,9 @@ export default function PedidosEspecialesPage() {
   const [clientes, setClientes] = useState([]);
   const [planos, setPlanos] = useState([]);
 
+  const [allClientes, setAllClientes] = useState([]); // Para dropdown
+  const [allPlanos, setAllPlanos] = useState([]);
+
   const modalRef = useRef(null);
   const [modalInstance, setModalInstance] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
@@ -48,10 +51,11 @@ export default function PedidosEspecialesPage() {
         getAllOrders(),
         getAllUsers()
       ]);
-      setPlanos(planosData);
-      setClientes(clientesData);
+      setAllPlanos(planosData);      // ✅ Guarda en allPlanos
+      setAllClientes(clientesData);  // ✅ Guarda en allClientes
     } catch (error) {
       console.error("Error cargando opciones:", error);
+      toast.error("Error al cargar opciones del formulario.");
     }
   };
 
@@ -70,7 +74,7 @@ export default function PedidosEspecialesPage() {
       const data = await getAllOrdersRequests();
       setPedidos(data);
 
-      // Obtener IDs únicos de planos y clientes
+      // Obtener IDs únicos solo para mostrar en la tabla
       const uniqueOrderIds = [...new Set(data.map(p => p.idOrder))];
       const uniqueClientIds = [...new Set(data.map(p => p.clientId))];
 
@@ -83,8 +87,8 @@ export default function PedidosEspecialesPage() {
         Promise.all(clientesPromises)
       ]);
 
-      setPlanos(planosData);
-      setClientes(clientesData);
+      setPlanos(planosData);      // ✅ Solo para la tabla
+      setClientes(clientesData);  // ✅ Solo para la tabla
 
     } catch (error) {
       console.error("Error cargando los pedidos:", error);
@@ -93,13 +97,13 @@ export default function PedidosEspecialesPage() {
   };
   const handlePlanChange = (e) => {
     const selectedPlanId = parseInt(e.target.value);
-    const selectedPlan = planos.find(p => p.id === selectedPlanId);
+    const selectedPlan = allPlanos.find(p => p.id === selectedPlanId); // ✅ Busca en allPlanos
 
     if (selectedPlan) {
       setFormData((prev) => ({
         ...prev,
         idOrder: selectedPlanId,
-        price: selectedPlan.price // Auto-completa el precio
+        price: selectedPlan.price
       }));
     }
   };
@@ -112,8 +116,8 @@ export default function PedidosEspecialesPage() {
 
   const handleCreate = () => {
     setModalMode('create');
-    const today = new Date().toISOString().split('T')[0];
-    setFormData({ ...emptyForm, requestDate: today });
+
+    setFormData({emptyForm});
     if (modalInstance) modalInstance.show();
   };
 
@@ -190,7 +194,6 @@ export default function PedidosEspecialesPage() {
       ubication: formData.ubication,
       paymentCode: formData.paymentCode,
       status: formData.status,
-      requestDate: formData.requestDate
     };
 
 
@@ -342,7 +345,7 @@ export default function PedidosEspecialesPage() {
                       required
                     >
                       <option value="">-- Selecciona un plano --</option>
-                      {planos.map((plano) => (
+                      {allPlanos.map((plano) => (
                         <option key={plano.id} value={plano.id}>
                           {plano.name} - S/ {plano.price?.toFixed(2)}
                         </option>
@@ -379,7 +382,7 @@ export default function PedidosEspecialesPage() {
                       required
                     >
                       <option value="">-- Selecciona un cliente --</option>
-                      {clientes.map((cliente) => (
+                      {allClientes.map((cliente) => (
                         <option key={cliente.id} value={cliente.id}>
                           {cliente.name}
                         </option>
@@ -416,12 +419,7 @@ export default function PedidosEspecialesPage() {
                       value={formData.paymentCode} onChange={handleFormChange}
                       style={transparentInputStyle} required />
                   </div>
-                  <div className="col-md-4 mb-3">
-                    <label className="form-label text-white-50">Fecha Crea</label>
-                    <input type="date" className="form-control shadow-none"
-                      name="requestDate" value={formData.requestDate} onChange={handleFormChange}
-                      style={transparentInputStyle} required />
-                  </div>
+
                   <div className="col-md-4 mb-3">
                     <label className="form-label text-white-50">Estado</label>
                     <select className="form-select bg-dark text-white border-secondary" name="status"
