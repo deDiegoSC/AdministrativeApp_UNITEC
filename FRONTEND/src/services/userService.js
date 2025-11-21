@@ -27,3 +27,7 @@ export const getAllEmployee = async () => {
   const response = await api.get(EMPLOYEE_URL);
   return response.data;
 }
+export const getUserId = async (id) => {
+  const response = await api.get(`${EDITUSER_URL}/${id}`);
+  return response.data;
+};
