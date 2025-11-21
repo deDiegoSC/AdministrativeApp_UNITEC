@@ -19,3 +19,8 @@ export const updateOrders = async (id, ordersData) => {
 export const deleteOrders = async (id) => {
   await api.delete(`${ORDERS_URL}/${id}`);
 };
+
+export const getOrdersId = async (id) => {
+  const response = await api.get(`${ORDERS_URL}/${id}`);
+  return response.data;
+};

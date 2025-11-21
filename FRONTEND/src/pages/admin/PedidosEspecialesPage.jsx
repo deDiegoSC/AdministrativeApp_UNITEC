@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
+import toast from 'react-hot-toast';
 import { getAllOrdersRequests, createOrdersRequests, updateOrdersRequests, deleteOrdersRequests } from '../../services/orderRequestsService'
-import { getAllUsers } from '../../services/userService'
-import { getAllOrders } from '../../services/orderService';
+import { getUserId, getAllUsers } from '../../services/userService';
+import { getOrdersId, getAllOrders } from '../../services/orderService';
+
+
 const emptyForm = {
-  id: 1,
-  idOrder: 1,
-  clientId: 1,
+  id: 0,
+  idOrder: 0,
+  clientId: 0,
   direction: '',
   ownerName: '',
   ubication: '',
@@ -15,8 +18,7 @@ const emptyForm = {
   paidDate: '',
   estimatedDeliveryDate: '',
   completedDate: '',
-  price: 0.0,
-  duration: 0
+  price: 0.0
 }
 export default function PedidosEspecialesPage() {
   const [pedidos, setPedidos] = useState([]);
@@ -34,88 +36,163 @@ export default function PedidosEspecialesPage() {
       setModalInstance(modal);
     }
   }, []);
+
   useEffect(() => {
-    loadData();
+    loadPedidos();
+    loadAllOptions(); // Nueva función
   }, []);
-  const loadData = async () => {
+
+  const loadAllOptions = async () => {
     try {
-      // 1. Cargar Pedidos
-      const ordersData = await getAllOrdersRequests();
-      setPedidos(ordersData);
+      const [planosData, clientesData] = await Promise.all([
+        getAllOrders(),
+        getAllUsers()
+      ]);
+      setPlanos(planosData);
+      setClientes(clientesData);
+    } catch (error) {
+      console.error("Error cargando opciones:", error);
+    }
+  };
 
-      // 2. Cargar Clientes (Filtramos solo los que tienen rol CLIENTE si es necesario)
-      const usersData = await getAllUsers();
-      setClientes(usersData);
-
-      // 3. Cargar Tipos de Planos
-      const plansData = await getAllOrders();
-      setPlanos(plansData);
+  /*const loadPedidos = async () => {
+    try {
+      const data = await getAllOrdersRequests();
+      setPedidos(data);
 
     } catch (error) {
-      console.error("Error cargando datos:", error);
-      toast.error("Error al cargar la información");
+      console.error("Error cargando los clientes:", error);
+      toast.error("Error al cargar la lista de clientes.");
+    }
+  };*/
+  const loadPedidos = async () => {
+    try {
+      const data = await getAllOrdersRequests();
+      setPedidos(data);
+
+      // Obtener IDs únicos de planos y clientes
+      const uniqueOrderIds = [...new Set(data.map(p => p.idOrder))];
+      const uniqueClientIds = [...new Set(data.map(p => p.clientId))];
+
+      // Cargar ambos en paralelo
+      const planosPromises = uniqueOrderIds.map(id => getOrdersId(id));
+      const clientesPromises = uniqueClientIds.map(id => getUserId(id));
+
+      const [planosData, clientesData] = await Promise.all([
+        Promise.all(planosPromises),
+        Promise.all(clientesPromises)
+      ]);
+
+      setPlanos(planosData);
+      setClientes(clientesData);
+
+    } catch (error) {
+      console.error("Error cargando los pedidos:", error);
+      toast.error("Error al cargar la lista de pedidos.");
     }
   };
+  const handlePlanChange = (e) => {
+    const selectedPlanId = parseInt(e.target.value);
+    const selectedPlan = planos.find(p => p.id === selectedPlanId);
 
+    if (selectedPlan) {
+      setFormData((prev) => ({
+        ...prev,
+        idOrder: selectedPlanId,
+        price: selectedPlan.price // Auto-completa el precio
+      }));
+    }
+  };
   const handleFormChange = (e) => {
     const { name, value } = e.target;
-
-    // Si cambia el PLANO, actualizamos automáticamente el PRECIO sugerido
-    if (name === 'planoId') {
-      const selectedPlan = planos.find(p => p.id === parseInt(value));
-      if (selectedPlan) {
-        setFormData(prev => ({
-          ...prev,
-          planoId: value,
-          precio: selectedPlan.precio // Autocompletar precio
-        }));
-        return;
-      }
-    }
-
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  // --- 4. Funciones del CRUD (Adaptadas) ---
 
   const handleCreate = () => {
     setModalMode('create');
     const today = new Date().toISOString().split('T')[0];
-    setFormData({ ...emptyForm, fechaInicio: today, codigoPago: `PAY-${Date.now()}` }); // Generar código pago auto
+    setFormData({ ...emptyForm, requestDate: today });
     if (modalInstance) modalInstance.show();
   };
 
-  const handleEdit = (pedido) => {
-    setModalMode('edit');
-    setFormData({
-      ...pedido,
-      // Aseguramos que los IDs sean strings para que los selects los reconozcan
-      clienteId: pedido.clienteId || pedido.cliente?.id || '',
-      planoId: pedido.planoId || pedido.plano?.id || ''
-    });
-    if (modalInstance) modalInstance.show();
-  };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("¿Eliminar este pedido?")) {
-      const deleteAction = deleteOrdersRequests(id);
-      toast.promise(deleteAction, {
-        loading: 'Eliminando...',
-        success: 'Pedido eliminado',
-        error: 'Error al eliminar'
-      }).then(() => loadData());
+  const handleEdit = (pedidoId) => {
+    const pedido = pedidos.find(p => p.id === pedidoId);
+    if (pedido && modalInstance) {
+      setModalMode('edit');
+      setFormData(pedido);
+      modalInstance.show();
     }
+  };
+
+  const handleDelete = (pedidoId) => {
+    // Mostramos un toast personalizado
+    toast((t) => (
+      <div className="d-flex flex-column gap-2">
+        <span className="fw-bold text-white">
+          ¿Estás seguro de eliminar este cliente?
+        </span>
+        <div className="d-flex justify-content-end gap-2">
+          {/* Botón Cancelar: Solo cierra el toast */}
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => toast.dismiss(t.id)}
+          >
+            Cancelar
+          </button>
+
+          {/* Botón Eliminar: Ejecuta la acción y cierra el toast */}
+          <button
+            className="btn btn-sm btn-danger"
+            onClick={() => {
+              toast.dismiss(t.id); // Cierra el toast de pregunta
+              executeDelete(pedidoId); // Llama a la función real de borrado
+            }}
+          >
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000, // Se queda 5 segundos esperando respuesta
+      style: {
+        border: '1px solid #333',
+        padding: '16px',
+        color: '#333',
+      },
+    });
+  };
+  const executeDelete = async (pedidoId) => {
+    // Aquí llamamos al servicio 'deleteProduct'
+    const deletePromise = deleteOrdersRequests(pedidoId);
+
+    toast.promise(deletePromise, {
+      loading: 'Eliminando...',
+      success: 'Producto eliminado correctamente',
+      error: 'Error al eliminar el empleado',
+    })
+      .then(() => {
+        loadPedidos(); // Recargamos la tabla si tuvo éxito
+      })
+      .catch((err) => console.error("Error delete:", err));
   };
 
   const handleSave = (e) => {
     e.preventDefault();
 
-    // Preparar datos para enviar
     const dataToSend = {
-      ...formData,
-      precio: parseFloat(formData.precio),
-      // Si el backend espera objetos completos en vez de IDs, ajústalo aquí:
-      // cliente: { id: formData.clienteId },
-      // plano: { id: formData.planoId }
+      idOrder: parseInt(formData.idOrder),
+      clientId: parseInt(formData.clientId),
+      direction: formData.direction,
+      ownerName: formData.ownerName,
+      ubication: formData.ubication,
+      paymentCode: formData.paymentCode,
+      status: formData.status,
+      requestDate: formData.requestDate
     };
+
 
     const saveAction = modalMode === 'create'
       ? createOrdersRequests(dataToSend)
@@ -123,33 +200,37 @@ export default function PedidosEspecialesPage() {
 
     toast.promise(saveAction, {
       loading: 'Guardando...',
-      success: 'Pedido guardado!',
-      error: 'Error al guardar'
-    }).then(() => {
-      loadData();
-      if (modalInstance) modalInstance.hide();
-      setFormData(emptyForm);
-    });
-  };
-  const getClientName = (id) => {
-    const client = clientes.find(c => c.id === id);
-    return client ? client.name : 'Cliente no encontrado';
+      success: modalMode === 'create' ? 'Pedido creado!' : 'Pedido actualizado!',
+      error: 'Error al guardar.',
+    })
+      .then(() => {
+        loadPedidos();
+        if (modalInstance) modalInstance.hide();
+        setFormData(emptyForm);
+      })
+      .catch((error) => {
+        console.error("Error en la operación:", error);
+      });
   };
 
+  const getClientName = (id) => {
+    const cliente = clientes.find(c => c.id === id);
+    return cliente ? cliente.name : 'Desconocido';
+  };
   const getPlanName = (id) => {
     const plan = planos.find(p => p.id === id);
-    return plan ? plan.nombre : 'Plano no encontrado';
-  };
-  const getEstadoBadge = (estado) => {
-    switch(estado) {
-      case 'PENDIENTE': return 'bg-warning text-dark';
-      case 'EN_PROCESO': return 'bg-info text-dark';
-      case 'FINALIZADO': return 'bg-success text-white';
-      case 'CANCELADO': return 'bg-danger text-white';
-      default: return 'bg-secondary';
-    }
+    return plan ? plan.name : 'Desconocido';
   };
 
+  const getRolBadge = (role) => {
+    switch (role) {
+      case 'IN_REVIEW': return 'bg-warning text-dark';
+      case 'PAID': return 'bg-info text-white';
+      case 'COMPLETED': return 'bg-success text-dark';
+      case 'REFUSED': return 'bg-danger text-dark';
+      default: return 'bg-light text-dark';
+    }
+  };
   const transparentInputStyle = {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -164,7 +245,7 @@ export default function PedidosEspecialesPage() {
           <button className="btn btn-unitec-success me-3" onClick={handleCreate}>Nuevo Pedido Especial</button>
         </div>
 
-        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
+        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5 px)' }}>
           <div className="card-body">
             <table className="table table-hover align-middle fs-5"
               style={{
@@ -174,42 +255,46 @@ export default function PedidosEspecialesPage() {
                 '--bs-table-color': 'white'
               }}>
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
-                <tr>
-                  <th className="text-white fw-bold">ID</th>
-                  <th className="text-white fw-bold">Cliente</th>
+                <tr className='fs-6 align-middle'>
+                  <th className="text-white fw-bold fs-5">ID</th>
                   <th className="text-white fw-bold">Plano</th>
+                  <th className="text-white fw-bold">Cliente</th>
+                  <th className='text-white'>Nombre Dueño</th>
+                  <th className='txtt-white'>Ubicacion</th>
                   <th className="text-white">Dirección</th>
-                  <th className="text-white">Pago</th>
+                  <th className="text-white">Cod. Pago</th>
                   <th className="text-white">Estado</th>
-                  <th className="text-white">Inicio</th>
-                  <th className="text-white">Fin</th>
+                  <th className="text-white">FechaP</th>
+                  <th className="text-white">Fecha Fin</th>
+                  <th className="text-white">Fecha Comple</th>
+                  <th className="text-white">Fecha Entrega</th>
                   <th className="text-white">Precio (S/)</th>
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
+                  <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
+                  <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
                 </tr>
               </thead>
-              <tbody className='fw-light fs-5'>
+              <tbody className='fw-light fs-6'>
                 {pedidos.map((pedido) => (
                   <tr key={pedido.id}>
                     <td className="fw-bold">{pedido.id}</td>
-                    {/* Si el backend devuelve el objeto completo, usa pedido.cliente.name */}
-                    {/* Si devuelve solo ID, usamos la función auxiliar */}
-                    <td>{pedido.clientName || getClientName(pedido.clientId)}</td>
-                    <td>{pedido.orderName || getPlanName(pedido.idOrder)}</td>
-                    
-                    <td title={pedido.ubication} className="text-truncate" style={{maxWidth: '150px'}}>
-                      {pedido.direction}
-                    </td>
-                    <td><small className="font-monospace">{pedido.codigoPago}</small></td>
-                    <td><span className={`badge ${getEstadoBadge(pedido.estado)}`}>{pedido.estado}</span></td>
-                    <td>{pedido.fechaInicio}</td>
-                    <td>{pedido.fechaFin || '-'}</td>
-                    <td className="fw-bold">S/ {pedido.precio?.toFixed(2)}</td>
-                    
+                    <td>{getPlanName(pedido.idOrder)}</td>
+                    <td>{getClientName(pedido.clientId)}</td>
+                    <td>{pedido.ownerName}</td>
+                    <td>{pedido.ubication}</td>
+                    <td>{pedido.direction}</td>
+                    <td>{pedido.paymentCode}</td>
+                    <td><span className={`badge ${getRolBadge(pedido.status)}`}>{pedido.status}</span></td>
+                    <td>{pedido.requestDate}</td>
+                    <td>{pedido.paidDate}</td>
+                    <td>{pedido.estimatedDeliveryDate}</td>
+                    <td>{pedido.completedDate}</td>
+                    <td className="fw-bold">S/ {pedido.price?.toFixed(2)}</td>
                     <td className="text-center">
-                      <button className="btn btn-outline-light btn-sm me-1" onClick={() => handleEdit(pedido)}>
+                      <button className="btn btn-outline-light btn-sm" onClick={() => handleEdit(pedido.id)}>
                         <i className="bi bi-pencil-square"></i>
                       </button>
+                    </td>
+                    <td className="text-center">
                       <button className="btn btn-outline-danger btn-sm" onClick={() => handleDelete(pedido.id)}>
                         <i className="bi bi-trash"></i>
                       </button>
@@ -230,125 +315,127 @@ export default function PedidosEspecialesPage() {
                 <h5 className="modal-title fw-bold">{modalMode === 'create' ? 'Nuevo Pedido' : 'Editar Pedido'}</h5>
                 <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
+
               <div className="modal-body">
-                <div className="row">
+                {modalMode === 'edit' && (
+                  <div className="mb-3">
+                    <label className="form-label text-white-50">ID</label>
+                    <input
+                      type="text"
+                      className="form-control shadow-none"
+                      value={formData.id || ''}
+                      readOnly
+                      disabled
+                      style={{ ...transparentInputStyle, opacity: 0.6, cursor: 'not-allowed' }}
+                    />
+                  </div>
+                )}
+                <div className='row'>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Plano</label>
+                    <select
+                      className="form-select bg-dark text-white border-secondary shadow-none"
+                      name="idOrder"
+                      value={formData.idOrder}
+                      onChange={handlePlanChange}
+                      style={transparentInputStyle}
+                      required
+                    >
+                      <option value="">-- Selecciona un plano --</option>
+                      {planos.map((plano) => (
+                        <option key={plano.id} value={plano.id}>
+                          {plano.name} - S/ {plano.price?.toFixed(2)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label text-white-50">Precio (S/)</label>
+                    <input
+                      type="number"
+                      className="form-control shadow-none"
+                      name="price"
+                      value={formData.price}
+                      onChange={handleFormChange}
+                      style={transparentInputStyle}
+                      step="0.01"
+                      min="0"
+                      readOnly // Opcional: hacer solo lectura si no quieres edición manual
+                    />
+                  </div>
+                </div>
+
+
+                <div className='row'>
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Cliente</label>
-                    <select 
-                      className="form-select shadow-none" 
-                      name="clienteId" 
-                      value={formData.clienteId} 
-                      onChange={handleFormChange} 
-                      style={transparentInputStyle} 
+                    <select
+                      className="form-select bg-dark text-white border-secondary shadow-none"
+                      name="clientId"
+                      value={formData.clientId}
+                      onChange={handleFormChange}
+                      style={transparentInputStyle}
                       required
                     >
-                      <option value="" className="text-dark">Seleccione Cliente...</option>
-                      {clientes.map(c => (
-                        <option key={c.id} value={c.id} className="text-dark">
-                          {c.name} (DNI: {c.dni})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Tipo de Plano</label>
-                    <select 
-                      className="form-select shadow-none" 
-                      name="planoId" 
-                      value={formData.idOrder} 
-                      onChange={handleFormChange} 
-                      style={transparentInputStyle} 
-                      required
-                    >
-                      <option value="" className="text-dark">Seleccione Plano...</option>
-                      {planos.map(p => (
-                        <option key={p.id} value={p.id} className="text-dark">
-                          {p.nombre} - S/ {p.precio}
+                      <option value="">-- Selecciona un cliente --</option>
+                      {clientes.map((cliente) => (
+                        <option key={cliente.id} value={cliente.id}>
+                          {cliente.name}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                </div>
-                <div className="row">
                   <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Dirección</label>
-                    <input type="text" className="form-control shadow-none" name="direccion" value={formData.direccion} onChange={handleFormChange} style={transparentInputStyle} required />
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Ubicación (Coordenadas/Link)</label>
-                    <input type="text" className="form-control shadow-none" name="ubicacion" value={formData.ubicacion} onChange={handleFormChange} style={transparentInputStyle} />
+                    <label className="form-label text-white-50">Dueño</label>
+                    <input type="text" className="form-control shadow-none" name="ownerName"
+                      value={formData.ownerName} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
                   </div>
                 </div>
+                <div>
 
-                <hr className="border-secondary" />
-
-                {/* Fila 3: Fechas y Precio */}
-                <div className="row">
-                  <div className="col-md-4 mb-3">
-                    <label className="form-label text-white-50">Fecha Inicio</label>
-                    <input type="date" className="form-control shadow-none" name="fechaInicio" value={formData.fechaInicio} onChange={handleFormChange} style={transparentInputStyle} required />
-                  </div>
-                  <div className="col-md-4 mb-3">
-                    <label className="form-label text-white-50">Fecha Fin (Entrega)</label>
-                    <input type="date" className="form-control shadow-none" name="fechaFin" value={formData.fechaFin} onChange={handleFormChange} style={transparentInputStyle} />
-                  </div>
-                  <div className="col-md-4 mb-3">
-                    <label className="form-label text-white-50">Precio (S/)</label>
-                    <input type="number" className="form-control shadow-none" name="precio" value={formData.precio} onChange={handleFormChange} style={transparentInputStyle} step="0.01" required />
-                  </div>
-                </div>
-                      <div></div>
-                {/* Fila 4: Estado y Código */}
-                <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Estado</label>
-                    <select className="form-select shadow-none" name="estado" value={formData.estado} onChange={handleFormChange} style={transparentInputStyle}>
-                      <option value="PENDIENTE" className="text-dark">Pendiente</option>
-                      <option value="EN_PROCESO" className="text-dark">En Proceso</option>
-                      <option value="FINALIZADO" className="text-dark">Finalizado</option>
-                      <option value="CANCELADO" className="text-dark">Cancelado</option>
-                    </select>
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Código de Pago</label>
-                    <input type="text" className="form-control shadow-none" name="codigoPago" value={formData.codigoPago} onChange={handleFormChange} style={transparentInputStyle} />
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-white-50">Nombre del Plano</label>
-                  <input type="text" className="form-control bg-dark text-white border-secondary" name="nombrePlano" value={formData.nombrePlano} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label text-white-50">Descripción</label>
-                  <textarea className="form-control bg-dark text-white border-secondary" name="descripcion" rows="3" value={formData.descripcion} onChange={handleFormChange} style={transparentInputStyle}></textarea>
+                  <label className="form-label text-white-50">direccion</label>
+                  <input type="text" className="form-control shadow-none" name="direction"
+                    value={formData.direction} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
-                <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Fecha Creación</label>
-                    <input type="date" className="form-control bg-dark text-white border-secondary" name="fechaCreacion" value={formData.fechaCreacion} onChange={handleFormChange} style={transparentInputStyle} readOnly={modalMode === 'create'} />
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Tiempo Espera</label>
-                    <input type="text" className="form-control bg-dark text-white border-secondary" name="tiempoEspera" value={formData.tiempoEspera} onChange={handleFormChange} style={transparentInputStyle} />
-                  </div>
+                <div className="mb-3">
+                  <label className="form-label text-white-50">Ubicacion</label>
+                  <input type="text" className="form-control shadow-none" name="ubication"
+                    value={formData.ubication} onChange={handleFormChange}
+                    style={transparentInputStyle} required />
                 </div>
-                <div className="row">
-                  <div className="col-md-6 mb-3">
+                <div className='row'>
+                  <div className="col-md-4 mb-3">
+                    <label className="form-label text-white-50">Codigo Pago</label>
+                    <input type="text" className="form-control shadow-none" name="paymentCode"
+                      value={formData.paymentCode} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-4 mb-3">
+                    <label className="form-label text-white-50">Fecha Crea</label>
+                    <input type="date" className="form-control shadow-none"
+                      name="requestDate" value={formData.requestDate} onChange={handleFormChange}
+                      style={transparentInputStyle} required />
+                  </div>
+                  <div className="col-md-4 mb-3">
                     <label className="form-label text-white-50">Estado</label>
-                    <select className="form-select bg-dark text-white border-secondary" name="estado" value={formData.estado} onChange={handleFormChange} style={transparentInputStyle}>
-                      <option value="Pendiente" className="text-dark">Pendiente</option>
-                      <option value="En Proceso" className="text-dark">En Proceso</option>
-                      <option value="Completado" className="text-dark">Completado</option>
-                      <option value="Cancelado" className="text-dark">Cancelado</option>
+                    <select className="form-select bg-dark text-white border-secondary" name="status"
+                      value={formData.status} onChange={handleFormChange} style={transparentInputStyle} required>
+                      <option value="-" className="text-white">-</option>
+                      <option value="IN_REVIEW" className="text-white">IN_REVIEW</option>
+                      <option value="PAID" className="text-white">PAID</option>
+                      <option value="COMPLETED" className="text-white">COMPLETED</option>
+                      <option value="REFUSED" className="text-white">REFUSED</option>
                     </select>
                   </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Precio (S/)</label>
-                    <input type="number" className="form-control bg-dark text-white border-secondary" name="precio" value={formData.precio} onChange={handleFormChange} style={transparentInputStyle} step="0.01" min="0" required />
-                  </div>
                 </div>
+
+
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>

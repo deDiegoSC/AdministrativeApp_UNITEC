@@ -13,7 +13,6 @@ const emptyForm = {
   //enabled: '',
   role: '',
   dateC: ''
-
 };
 
 export default function ClientesPage() {
