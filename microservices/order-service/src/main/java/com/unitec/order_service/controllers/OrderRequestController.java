@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/requests")
@@ -46,12 +47,13 @@ public class OrderRequestController {
                 .body(orderRequestService.createOrderRequest(dto));
     }
 
-    @PutMapping("/{id}/status")
+    @PutMapping("/status/{id}")
     public ResponseEntity<OrderRequest> updateStatus(
             @PathVariable Long id,
-            @RequestParam EOrderStatus status) {
-        return ResponseEntity.ok(orderRequestService.updateStatus(id, status));
+            @RequestBody Map<String, EOrderStatus> request) {
+        return ResponseEntity.ok(orderRequestService.updateStatus(id, request.get("status")));
     }
+
 
     @PutMapping("/{id}/refuse")
     public ResponseEntity<OrderRequest> refuseOrderRequest(@PathVariable Long id) {
