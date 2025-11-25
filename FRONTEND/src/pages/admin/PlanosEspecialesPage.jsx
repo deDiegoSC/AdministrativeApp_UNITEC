@@ -32,8 +32,8 @@ export default function PlanosEspecialesPage() {
             const data = await getAllOrders();
             setPlanos(data);
         } catch (error) {
-            console.error("Error cargando productos:", error);
-            toast.error("Error al cargar la lista de productos.");
+            console.error("Error cargando Planos:", error);
+            toast.error("Error al cargar la lista de Planos.");
         }
     };
 
