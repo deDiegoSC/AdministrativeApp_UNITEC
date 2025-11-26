@@ -10,44 +10,73 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Al cargar la página (F5), verificamos si ya había sesión
+  // Función auxiliar para limpiar el rol (Quitar 'ROLE_')
+  const cleanRole = (role) => {
+    if (!role) return '';
+    // Convertimos a string por seguridad y reemplazamos
+    return String(role).replace('ROLE_', '');
+  };
+
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
 
     if (storedToken && storedUser) {
-      setUser(JSON.parse(storedUser));
-      setIsAuthenticated(true);
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        // ✨ CORRECCIÓN: Limpiamos el rol al cargar desde localStorage
+        // Esto arregla el problema si tenías datos antiguos guardados
+        parsedUser.role = cleanRole(parsedUser.role);
+        
+        setUser(parsedUser);
+        setIsAuthenticated(true);
+      } catch (e) {
+        console.error("Error parsing user from storage", e);
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+      }
     }
     setLoading(false);
   }, []);
 
-  // --- FUNCIÓN DE LOGIN ---
   const login = async (email, password) => {
     try {
-      // 1. Pedimos el token al backend
       const data = await loginService({ email, password });
       
-      // 2. Guardamos el Token (La llave maestra)
       localStorage.setItem('token', data.token);
       
-      // 3. Preparamos los datos del usuario para guardar
-      // IMPORTANTE: Asegúrate de que 'data.role' venga del backend. 
-      // Si viene como lista 'data.roles', toma el primero o procésalo.
+      // --- PROCESAMIENTO DE ROLES ROBUSTO ---
+      console.log("Datos recibidos del Backend:", data); // Para depuración en consola
+
+      let roleName = 'USER'; 
+
+      // Caso 1: Viene como lista de roles
+      if (data.roles && Array.isArray(data.roles) && data.roles.length > 0) {
+          const rawRole = data.roles[0]; // Tomamos el primero
+          
+          // Buscamos el string del rol en las propiedades comunes de Spring Security
+          const roleString = typeof rawRole === 'object' 
+            ? (rawRole.name || rawRole.authority || rawRole.role) 
+            : rawRole;
+            
+          roleName = cleanRole(roleString);
+      } 
+      // Caso 2: Viene como propiedad simple
+      else if (data.role) {
+          roleName = cleanRole(data.role);
+      }
+
       const userData = { 
         email: data.email, 
-        // Si tu backend devuelve una lista de roles, tomamos el nombre del primero, sino el rol directo
-        role: Array.isArray(data.roles) ? data.roles[0].name : data.role 
+        name: data.name,
+        role: roleName // Ahora será "USER", "ADMIN" o "BOSS"
       };
       
       localStorage.setItem('user', JSON.stringify(userData));
-
-      // 4. Actualizamos el estado de la app
       setUser(userData);
       setIsAuthenticated(true);
       
-      // Devolvemos el rol para saber a dónde redirigir
-      return userData.role; 
+      return roleName; 
 
     } catch (error) {
       console.error("Error de login:", error);
@@ -55,7 +84,6 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // --- FUNCIÓN DE LOGOUT ---
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

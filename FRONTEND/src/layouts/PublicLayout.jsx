@@ -3,6 +3,7 @@ import React from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import fondoNav from '../assets/fondo-nav.png';
 import logoUnitec from '../assets/logo-naranja.png'; // <-- Tu logo naranja
+import {ProfileMenu} from '../components/ProfileMenu';
 
 // (Tu función handleScroll se queda igual)
 const handleScroll = (e, targetId) => {
@@ -106,7 +107,7 @@ export default function PublicLayout() {
                     </a>
                   </li>
 
-                  {/* --- BOTONES (Tu código intacto) --- */}
+                  {/* --- BOTONES (Tu código intacto) --- 
                   <li className="nav-item flex-fill nav-rect-item">
                     <Link className="nav-link text-white" to="/login">
                       Inicio de sesion
@@ -116,7 +117,8 @@ export default function PublicLayout() {
                     <Link className="btn nav-link text-white" to="/register">
                       Registro
                     </Link>
-                  </li>
+                  </li>*/}
+                  <ProfileMenu/>
 
                 </ul>
               </div>

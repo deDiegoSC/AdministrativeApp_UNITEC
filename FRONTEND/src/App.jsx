@@ -44,11 +44,8 @@ function App() {
           {/* --- Rutas Públicas (con Layout Público) --- */}
           <Route path="/" element={<PublicLayout />}>
             <Route index element={<HomePage />} />
-            <Route element={<SubPageLayout />}>
-              <Route path="solicitar-cita" element={<CitaClientePage />} />
-              <Route path="solicitar-pedido-especial" element={<PedidoEspecialClientePage />} />
-            </Route>
-
+            <Route path="solicitar-cita" element={<CitaClientePage />} />
+            <Route path="solicitar-pedido-especial" element={<PedidoEspecialClientePage />} />
           </Route>
 
 
@@ -58,7 +55,7 @@ function App() {
           <Route path='/register' element={<RegisterPage />} />
 
           {/* --- Rutas de Admin (con Layout de Admin) --- */}
-          <Route element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'BOSS']} />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="boleta" element={<BoletaPage />} />

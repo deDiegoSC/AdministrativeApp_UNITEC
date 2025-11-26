@@ -250,3 +250,84 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   
   transition: background-image 1s ease-in-out;
 }
+
+/* --- Avatar de Perfil --- */
+.nav-profile-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--unitec-naranja-ladrillo); /* Color de acento */
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.2s ease;
+}
+
+.nav-profile-circle:hover {
+  transform: scale(1.05);
+  border-color: white;
+}
+
+/* Ajuste para el dropdown del perfil en el navbar oscuro */
+.profile-dropdown-menu {
+  left: 40% !important;
+  right: auto !important;
+  transform: translateX(-50%);
+  margin-top: 10px;
+  background-color: rgba(33, 37, 41, 0.95); /* Fondo oscuro casi sólido */
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-dropdown-menu .dropdown-item {
+  color: white;
+}
+
+.profile-dropdown-menu .dropdown-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.profile-dropdown-menu .dropdown-divider {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+/* --- Estilo para el Dropdown de Perfil Rectangular --- */
+
+/* Hacemos que el botón del dropdown ocupe todo el espacio */
+.nav-rect-profile-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0; /* Cuadrado */
+  background: transparent;
+  border: none; /* Quitamos borde default de button */
+  padding: 0;
+  transition: background-color 0.2s ease;
+}
+
+.nav-rect-profile-btn:hover, 
+.nav-rect-profile-btn[aria-expanded="true"] {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Ajustamos el círculo para que esté dentro */
+.nav-profile-circle-inner {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background-color: var(--unitec-naranja-ladrillo);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+}

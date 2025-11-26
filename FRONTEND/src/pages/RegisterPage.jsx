@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { createUser } from '../services/userService';
 import imagenFondo from '../assets/topo.png'; // Misma imagen o diferente
 import imagenFromulario from '../assets/fondo-nav.png'
+import toast from 'react-hot-toast';
 import logo from '../assets/logo-naranja.png'
 import img1 from '../assets/fondo-2.png'
 import img2 from '../assets/servicioplano.png'
@@ -9,11 +11,13 @@ import img3 from '../assets/servicioplano2.png'
 import img4 from '../assets/animacion.png'
 
 export default function RegisterPage() {
-  const [formData, setFormData] = useState({
-    nombre: '',
+   const [formData, setFormData] = useState({
+    name: '',
+    dni: '',
     email: '',
+    phone: '',
     password: '',
-    ruc: '',
+    // El rol se añade al enviar
   });
   const navigate = useNavigate();
 
@@ -22,11 +26,26 @@ export default function RegisterPage() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Registro:", formData);
-    alert("¡Registro exitoso! Ahora puedes iniciar sesión.");
-    navigate('/login');
+    
+    // Preparamos los datos para el backend
+    const dataToSend = {
+      ...formData,
+      role: 'USER', // Rol fijo para registros públicos
+    };
+
+    // Usamos Toast Promise para la experiencia de usuario
+    toast.promise(
+      createUser(dataToSend),
+      {
+        loading: 'Creando cuenta...',
+        success: '¡Cuenta creada! Por favor inicia sesión.',
+        error: (err) => `Error: ${err.response?.data?.message || 'Error al registrar'}`,
+      }
+    ).then(() => {
+      navigate('/login');
+    }).catch(err => console.error(err));
   };
 
   // --- ESTILOS ---
@@ -97,19 +116,40 @@ export default function RegisterPage() {
                 <div className="row g-3">
                   <div className="col-12">
                     <label style={labelStyle}>NOMBRE O RAZÓN SOCIAL</label>
-                    <input type="text" name="nombre" style={inputStyle} className="form-control shadow-none" onChange={handleFormChange} required />
+                    <input type="text" name="name"
+                      style={inputStyle}
+                      className="form-control shadow-none"
+                      onChange={handleFormChange} required />
                   </div>
-                  <div className="col-12">
-                    <label style={labelStyle}>DNI / RUC</label>
-                    <input type="text" name="ruc" style={inputStyle} className="form-control shadow-none" onChange={handleFormChange} required />
+                  <div className='row pt-3'>
+                    <div className="col-md-6">
+                      <label style={labelStyle}>DNI / RUC</label>
+                      <input type="text" name="dni"
+                        style={inputStyle}
+                        className="form-control shadow-none"
+                        onChange={handleFormChange} required />
+                    </div>
+                    <div className="col-md-6">
+                      <label style={labelStyle}>CELULAR</label>
+                      <input type="text" name="phone"
+                        style={inputStyle}
+                        className="form-control shadow-none"
+                        onChange={handleFormChange} required />
+                    </div>
                   </div>
                   <div className="col-12">
                     <label style={labelStyle}>EMAIL</label>
-                    <input type="email" name="email" style={inputStyle} className="form-control shadow-none" onChange={handleFormChange} required />
+                    <input type="email" name="email"
+                      style={inputStyle}
+                      className="form-control shadow-none"
+                      onChange={handleFormChange} required />
                   </div>
                   <div className="col-12">
                     <label style={labelStyle}>CONTRASEÑA</label>
-                    <input type="password" name="password" style={inputStyle} className="form-control shadow-none" onChange={handleFormChange} required />
+                    <input type="password"
+                      name="password" style={inputStyle}
+                      className="form-control shadow-none"
+                      onChange={handleFormChange} required />
                   </div>
 
                   <div className="col-12 mt-4">

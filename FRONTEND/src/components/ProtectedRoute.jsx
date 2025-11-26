@@ -1,23 +1,27 @@
+import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-// allowedRoles: Es una lista de roles permitidos (ej: ['ROLE_ADMIN', 'ROLE_BOSS'])
 export default function ProtectedRoute({ allowedRoles }) {
   const { isAuthenticated, user, loading } = useAuth();
 
-  if (loading) return <div>Cargando...</div>;
+  // 1. Mientras carga, no mostramos nada (o un spinner)
+  if (loading) {
+    return <div className="text-center mt-5">Cargando...</div>;
+  }
 
-  // 1. Si no está logueado -> Al Login
+  // 2. Si no está logueado, lo mandamos al Login
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  // 2. Si tiene rol, verificamos si está en la lista permitida
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-     // Si es un Cliente intentando entrar al Admin -> Al Home
-     return <Navigate to="/" replace />;
+  // 3. Verificación de Rol
+  // Si se requieren roles específicos y el usuario no tiene uno de ellos...
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    // ... lo mandamos al Home (o a una página de "Acceso Denegado")
+    return <Navigate to="/" replace />;
   }
 
-  // 3. Pase usted
+  // 4. Si pasó todas las pruebas, muestra la ruta protegida (Outlet)
   return <Outlet />;
 }
