@@ -35,25 +35,19 @@ public class AuthenticationService {
     public LoginResponse authenticate(LoginRequest request) {
         logger.info("Intentando autenticar usuario: {}", request.getEmail());
 
-        // Cargar el usuario
         UserDetails userDetails = userService.loadUserByUsername(request.getEmail());
 
-        // Verificar contraseña
         if (!passwordEncoder.matches(request.getPassword(), userDetails.getPassword())) {
             logger.error("Contraseña incorrecta para usuario: {}", request.getEmail());
             throw new BadCredentialsException("Credenciales inválidas");
         }
-
-        // Verificar si el usuario está habilitado
         if (!userDetails.isEnabled()) {
             logger.error("Usuario deshabilitado: {}", request.getEmail());
             throw new BadCredentialsException("Usuario deshabilitado");
         }
 
-        // Generar JWT
-        String token = generateToken(userDetails);
 
-        // Extraer roles
+        String token = generateToken(userDetails);
         var roles = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toList());
