@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 
 import imagenFormulario from '../assets/fondo-nav.png';
 import logo from '../assets/logo-naranja.png';
@@ -11,19 +13,30 @@ import img4 from '../assets/animacion.png';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  try {
+    // Llamamos al login y esperamos el rol de respuesta
+    const userRole = await login(email, password);
+    
+    toast.success("¡Bienvenido!");
 
-    if (email.startsWith('admin') || email.startsWith('empleado')) {
-      navigate('/admin/dashboard');
-    } else if (email.includes('@')) {
-      navigate('/');
+    // REDIRECCIÓN SEGÚN ROL
+    if (userRole === 'ROLE_ADMIN' || userRole === 'ROLE_BOSS') {
+      navigate('/admin/dashboard'); // Al ERP
     } else {
-      alert("Credenciales incorrectas.");
+      navigate('/'); // Al Home (Cliente)
     }
-  };
+
+  } catch (error) {
+    console.error(error);
+    toast.error("Credenciales incorrectas o error de conexión");
+  }
+};
 
   // --- ESTILOS REUTILIZABLES ---
   const styles = {

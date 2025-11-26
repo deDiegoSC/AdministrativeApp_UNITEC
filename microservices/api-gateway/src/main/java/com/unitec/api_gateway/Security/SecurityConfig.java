@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(authz -> {
-                    /*authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
+                    authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
 
                     authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
 
@@ -43,9 +43,9 @@ public class SecurityConfig {
 
                     authz.pathMatchers("/api/orders/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
-                    authz.pathMatchers("/api/items/**").authenticated();*/
+                    authz.pathMatchers("/api/items/**").authenticated();
 
-                    authz.anyExchange()./*authenticated*/permitAll();
+                    authz.anyExchange().authenticated();
                 })
                 .oauth2Login(oauth -> oauth.loginPage("/oauth2/authorization/client-app"))
                 .oauth2Client(withDefaults())

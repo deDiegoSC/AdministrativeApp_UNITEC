@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import { Toaster } from 'react-hot-toast';
 
 // 1. Importa los Layouts
@@ -24,48 +26,55 @@ import ReporteVentas from './pages/admin/ReporteVentasPage'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Toaster
-        position="top-right"
-        reverseOrder={false}
-        toastOptions={{
-          style: {
-            borderRadius: '8px',
-            background: '#333',
-            color: '#fff',
-          },
-        }}
-      />
-      <Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster
+          position="top-right"
+          reverseOrder={false}
+          toastOptions={{
+            style: {
+              borderRadius: '8px',
+              background: '#333',
+              color: '#fff',
+            },
+          }}
+        />
+        <Routes>
 
-        {/* --- Rutas Públicas (con Layout Público) --- */}
-        <Route path="/" element={<PublicLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="solicitar-cita" element={<CitaClientePage />} />
-          <Route path="solicitar-pedido-especial" element={<PedidoEspecialClientePage />} />
-        </Route>
+          {/* --- Rutas Públicas (con Layout Público) --- */}
+          <Route path="/" element={<PublicLayout />}>
+            <Route index element={<HomePage />} />
+            <Route element={<SubPageLayout />}>
+              <Route path="solicitar-cita" element={<CitaClientePage />} />
+              <Route path="solicitar-pedido-especial" element={<PedidoEspecialClientePage />} />
+            </Route>
+
+          </Route>
 
 
 
-        {/* --- Ruta de Login (Sin Layout) --- */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path='/register' element={<RegisterPage />} />
+          {/* --- Ruta de Login (Sin Layout) --- */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path='/register' element={<RegisterPage />} />
 
-        {/* --- Rutas de Admin (con Layout de Admin) --- */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="boleta" element={<BoletaPage />} />
-          <Route path='productos' element={<ProductosPage />} />
-          <Route path="clientes" element={<ClientesPage />} />
-          <Route path="citas" element={<CitasPage />} />
-          <Route path='empleados' element={<EmpleadosPage />} />
-          <Route path='pedidos-especiales' element={<PedidosEspecialesPage />} />
-          <Route path='planos-especiales' element={<PlanosEspeciales />} />
-          <Route path='reporte-ventas' element={<ReporteVentas />} />
-        </Route>
+          {/* --- Rutas de Admin (con Layout de Admin) --- */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="boleta" element={<BoletaPage />} />
+              <Route path='productos' element={<ProductosPage />} />
+              <Route path="clientes" element={<ClientesPage />} />
+              <Route path="citas" element={<CitasPage />} />
+              <Route path='empleados' element={<EmpleadosPage />} />
+              <Route path='pedidos-especiales' element={<PedidosEspecialesPage />} />
+              <Route path='planos-especiales' element={<PlanosEspeciales />} />
+              <Route path='reporte-ventas' element={<ReporteVentas />} />
+            </Route>
+          </Route>
 
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
