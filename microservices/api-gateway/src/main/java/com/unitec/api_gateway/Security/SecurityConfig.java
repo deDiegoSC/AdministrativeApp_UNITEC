@@ -30,11 +30,18 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(authz -> {
-                    /*authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
+                    authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
 
                     authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
 
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll();
+
+                    authz.pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/products/**").hasRole("BOSS");
+                    authz.pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/users/**").hasRole("BOSS");
+                    authz.pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/citas/**").hasRole("BOSS");
+                    authz.pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/orders/**").hasRole("BOSS");
+
+
                     authz.pathMatchers("/api/products/**").hasAnyRole("ADMIN", "BOSS");
 
                     authz.pathMatchers("/api/users/**").hasAnyRole("ADMIN", "BOSS");
@@ -43,9 +50,10 @@ public class SecurityConfig {
 
                     authz.pathMatchers("/api/orders/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
-                    authz.pathMatchers("/api/items/**").authenticated();*/
+                    authz.pathMatchers("/api/items/**").authenticated();
 
-                    authz.anyExchange()./*authenticated*/permitAll();
+
+                    authz.anyExchange().authenticated/*permitAll*/();
                 })
                 .oauth2Login(oauth -> oauth.loginPage("/oauth2/authorization/client-app"))
                 .oauth2Client(withDefaults())
