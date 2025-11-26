@@ -5,6 +5,8 @@ import com.unitec.cita_service.dto.ClientPaymentRequest;
 import com.unitec.cita_service.dto.EmployeeCitaUpdateRequest;
 import com.unitec.cita_service.entities.Cita;
 import com.unitec.cita_service.services.CitaService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,11 +16,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping
+@Tag(name = "Citas", description = "Controlador para gestión de Citas")
 public class CitaController {
 
     @Autowired
     private CitaService citaService;
+
+    @Operation( summary = "Sirve para crear nuevas citas")
 
     @PostMapping("/client")
     public ResponseEntity<Cita> createCita(@Valid @RequestBody ClientCitaRequest request) {
@@ -26,11 +30,13 @@ public class CitaController {
                 .body(citaService.createCitaByClient(request));
     }
 
+    @Operation( summary = "Obtener las citas en base al id del cliente")
     @GetMapping("/client/{clientId}")
     public ResponseEntity<List<Cita>> getCitasByClient(@PathVariable Long clientId) {
         return ResponseEntity.ok(citaService.getCitasByClientId(clientId));
     }
 
+    @Operation( summary = "Actualiza la cita para que el cliente acceda su codig ode pago en yape")
     @PutMapping("/client/pay/{id}")
     public ResponseEntity<Cita> submitPayment(
             @PathVariable Long id,
@@ -38,16 +44,19 @@ public class CitaController {
         return ResponseEntity.ok(citaService.submitPayment(id, request));
     }
 
+    @Operation( summary = "Se actualiza el status de la cita a REJECTED por el id de cita")
     @PutMapping("/client/reject/{id}")
     public ResponseEntity<Cita> rejectCita(@PathVariable Long id) {
         return ResponseEntity.ok(citaService.rejectCitaByClient(id));
     }
 
+    @Operation( summary = "Sirve para listar TODAS las citas")
     @GetMapping("/employee/all")
     public ResponseEntity<List<Cita>> getAllCitas() {
         return ResponseEntity.ok(citaService.getAllCitasForEmployee());
     }
 
+    @Operation( summary = "Sirve para actualizar la cita a cualquier estado")
     @PutMapping("/employee/update/{id}")
     public ResponseEntity<Cita> updateCita(
             @PathVariable Long id,

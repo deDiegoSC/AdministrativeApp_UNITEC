@@ -30,8 +30,13 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(authz -> {
-                    authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
 
+                    authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
+                    authz.pathMatchers(
+                            "/api/*/v3/api-docs/**",    // Cubre /api/users/..., /api/products/... (un nivel)
+                            "/api/*/swagger-ui/**",
+                            "/api/*/swagger-ui.html"
+                    ).permitAll();
                     authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
 
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll();

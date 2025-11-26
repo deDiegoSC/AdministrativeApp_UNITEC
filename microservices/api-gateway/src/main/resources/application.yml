@@ -50,7 +50,7 @@ spring:
           predicates:
             - Path=/api/auth/**
           filters:
-            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
+            - StripPrefix=2
 
         # ========== USER SERVICE ==========
         - id: user-service
@@ -58,7 +58,7 @@ spring:
           predicates:
             - Path=/api/users/**
           filters:
-            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
+            - StripPrefix=2
 
         # ========== PRODUCT SERVICE ==========
         - id: product-service
@@ -66,12 +66,12 @@ spring:
           predicates:
             - Path=/api/products/**
           filters:
+            - StripPrefix=2
             - name: CircuitBreaker
               args:
                 name: products
                 statusCodes: 500
                 fallbackUri: forward:/api/items/5
-            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
 
         # ========== ITEM SERVICE ==========
         - id: item-service
@@ -79,7 +79,7 @@ spring:
           predicates:
             - Path=/api/items/**
           filters:
-            - StripPrefix=1  # ⭐ Cambiado de 2 a 1
+            - StripPrefix=2
             - AddRequestHeader=token-request, UnitecHeader
             - AddResponseHeader=token-response, SiUnitecHeader
             - AddRequestParameter=name, UNITEC
@@ -90,7 +90,7 @@ spring:
           predicates:
             - Path=/api/citas/**
           filters:
-            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
+            - StripPrefix=2
 
         # ========== ORDER SERVICE ==========
         - id: order-service
@@ -98,7 +98,7 @@ spring:
           predicates:
             - Path=/api/orders/**
           filters:
-            - StripPrefix=2  # ⭐ Cambiado de 2 a 1
+            - StripPrefix=2
 
       # Configuración global del Gateway
       default-filters:

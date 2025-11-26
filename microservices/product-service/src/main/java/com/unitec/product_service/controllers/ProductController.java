@@ -3,6 +3,8 @@ package com.unitec.product_service.controllers;
 import com.unitec.product_service.entities.Product;
 import com.unitec.product_service.services.ProductService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 @RestController
+@Tag(name = "Productos", description = "Controlador para gestión de productos")
 public class ProductController {
 
     private final Logger logger= LoggerFactory.getLogger(ProductController.class);
@@ -23,6 +26,7 @@ public class ProductController {
         this.service = service;
     }
 
+    @Operation( summary = "Listar todos los productos")
     @GetMapping
     public ResponseEntity<?> list(@RequestHeader(name = "message-request", required = false) String message) {
         logger.info("Entrando a metodo del controller : list");
@@ -30,6 +34,7 @@ public class ProductController {
         return ResponseEntity.ok(this.service.findAll());
     }
 
+    @Operation( summary = "obtener datos del producto por su id")
     @GetMapping("/{id}")
     public ResponseEntity<?> findById(@PathVariable Long id) throws InterruptedException {
         logger.info("Entrando a metodo del productcontroller : findById");

@@ -6,6 +6,9 @@ import com.unitec.user_service.dto.UserResponseDTO;
 import com.unitec.user_service.dto.UserUpdateDTO;
 import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.services.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.tags.Tags;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@Tag(name = "Usuarios", description = "Controlador para gestión de usuarios")
 public class UserController {
 
     private final Logger logger = LoggerFactory.getLogger(UserController.class);
@@ -25,7 +29,7 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-
+    @Operation( summary = "Sirve para crear users nuevos")
     @PostMapping
     public ResponseEntity<UserResponseDTO> create(@Valid @RequestBody UserDTO userDTO) {
         logger.info("Creando usuario: {}", userDTO.getEmail());
@@ -33,6 +37,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
     }
 
+    @Operation( summary = "Sirve para actualizar la data entre del user, llama al id(Long), user(Object)")
     @PutMapping("/{id}")
     public ResponseEntity<UserResponseDTO> update(
             @PathVariable Long id,
@@ -42,6 +47,7 @@ public class UserController {
         return ResponseEntity.ok(updatedUser);
     }
 
+    @Operation( summary = "Sirve para crear obtener todos los usuarios")
     @GetMapping
     public ResponseEntity<List<UserResponseDTO>> getAll() {
         logger.info("Obteniendo todos los usuarios");
@@ -49,6 +55,7 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
+    @Operation( summary = "Sirve para crear obtener al usuario por su id en el path")
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseDTO> getById(@PathVariable Long id) {
         logger.info("Obteniendo usuario con id: {}", id);
@@ -56,6 +63,7 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @Operation( summary = "Sirve para crear obtener al usuario por su email en el path")
     @GetMapping("/email/{email}")
     public ResponseEntity<UserResponseDTO> getByEmail(@PathVariable String email) {
         logger.info("Obteniendo usuario con email: {}", email);
@@ -63,6 +71,7 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @Operation( summary = "Sirve para crear obtener al usuario por su dni en el path")
     @GetMapping("/dni/{dni}")
     public ResponseEntity<UserResponseDTO> getByDni(@PathVariable String dni) {
         logger.info("Obteniendo usuario con DNI: {}", dni);
@@ -70,6 +79,7 @@ public class UserController {
         return ResponseEntity.ok(user);
     }
 
+    @Operation( summary = "Sirve para eliminar al usuario enviando el id del usuario en el path")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         logger.info("Eliminando usuario con id: {}", id);
@@ -77,6 +87,7 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation( summary = "Sirve para crear obtener al usuario por su propio rol")
     @GetMapping("/role/{role}")
     public ResponseEntity<List<UserResponseDTO>> getByRole(@PathVariable ERole role) {
         logger.info("Obteniendo usuarios con rol: {}", role);
@@ -84,6 +95,7 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
+    @Operation( summary = "Sirve para crear obtener al usuario menos al rol USER")
     @GetMapping("/employees")
     public ResponseEntity<List<UserResponseDTO>> getEmployees() {
         logger.info("Obteniendo empleados (ADMIN y BOSS)");
