@@ -331,3 +331,16 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   font-size: 1rem;
   border: 2px solid rgba(255, 255, 255, 0.8);
 }
+
+/* --- Estilo para Fila Activa en Tablas Transparentes --- */
+.table-active-custom {
+  /* Usamos un blanco semi-transparente más fuerte que el hover normal */
+  background-color: rgba(255, 255, 255, 0.3) !important; 
+  /* Opcional: Borde izquierdo de color para destacar más */
+  border-left: 4px solid var(--unitec-naranja-ladrillo) !important;
+}
+
+/* Aseguramos que el texto siga siendo blanco */
+.table-active-custom td {
+  color: white !important;
+}

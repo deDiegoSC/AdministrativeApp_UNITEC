@@ -33,6 +33,9 @@ export default function PedidosEspecialesPage() {
   const [formData, setFormData] = useState(emptyForm);
   const [modalMode, setModalMode] = useState('create');
 
+  const [expandedRowId, setExpandedRowId] = useState(null);
+
+
   useEffect(() => {
     if (modalRef.current) {
       const modal = new window.bootstrap.Modal(modalRef.current);
@@ -95,6 +98,16 @@ export default function PedidosEspecialesPage() {
       toast.error("Error al cargar la lista de pedidos.");
     }
   };
+
+  // Función para alternar la expansión de una fila
+  const toggleRow = (id) => {
+    if (expandedRowId === id) {
+      setExpandedRowId(null); // Si ya está abierta, ciérrala
+    } else {
+      setExpandedRowId(id); // Si no, ábrela
+    }
+  };
+
   const handlePlanChange = (e) => {
     const selectedPlanId = parseInt(e.target.value);
     const selectedPlan = allPlanos.find(p => p.id === selectedPlanId); // ✅ Busca en allPlanos
@@ -117,7 +130,7 @@ export default function PedidosEspecialesPage() {
   const handleCreate = () => {
     setModalMode('create');
 
-    setFormData({emptyForm});
+    setFormData({ emptyForm });
     if (modalInstance) modalInstance.show();
   };
 
@@ -234,6 +247,7 @@ export default function PedidosEspecialesPage() {
       default: return 'bg-light text-dark';
     }
   };
+  //modal estil
   const transparentInputStyle = {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -253,56 +267,99 @@ export default function PedidosEspecialesPage() {
             <table className="table table-hover align-middle fs-5"
               style={{
                 '--bs-table-bg': 'transparent',
-                '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.4)',
+                '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.4)', //hover 
                 '--bs-table-border-color': 'rgba(255, 255, 255, 0.54)',
                 '--bs-table-color': 'white'
               }}>
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                 <tr className='fs-6 align-middle'>
-                  <th className="text-white fw-bold fs-5">ID</th>
-                  <th className="text-white fw-bold">Plano</th>
-                  <th className="text-white fw-bold">Cliente</th>
-                  <th className='text-white'>Nombre Dueño</th>
-                  <th className='txtt-white'>Ubicacion</th>
-                  <th className="text-white">Dirección</th>
-                  <th className="text-white">Cod. Pago</th>
-                  <th className="text-white">Estado</th>
-                  <th className="text-white">FechaP</th>
-                  <th className="text-white">Fecha Fin</th>
-                  <th className="text-white">Fecha Comple</th>
-                  <th className="text-white">Fecha Entrega</th>
-                  <th className="text-white">Precio (S/)</th>
+                  {/* Columna extra para el icono de expansión */}
+                  <th style={{ width: '40px' }}></th>
+                  <th className="text-white fs-5">ID</th>
+                  <th className="text-white fs-5">Plano</th>
+                  <th className="text-white fs-5">Cliente</th>
+                  <th className='text-white fs-5'>Nombre Dueño</th>
+                  <th className='text-white fs-5'>Estado</th>
+                  <th className="text-white fs-5">Precio</th>
                   <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
                   <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
                 </tr>
               </thead>
               <tbody className='fw-light fs-6'>
                 {pedidos.map((pedido) => (
-                  <tr key={pedido.id}>
-                    <td className="fw-bold">{pedido.id}</td>
-                    <td>{getPlanName(pedido.idOrder)}</td>
-                    <td>{getClientName(pedido.clientId)}</td>
-                    <td>{pedido.ownerName}</td>
-                    <td>{pedido.ubication}</td>
-                    <td>{pedido.direction}</td>
-                    <td>{pedido.paymentCode}</td>
-                    <td><span className={`badge ${getRolBadge(pedido.status)}`}>{pedido.status}</span></td>
-                    <td>{pedido.requestDate}</td>
-                    <td>{pedido.paidDate}</td>
-                    <td>{pedido.estimatedDeliveryDate}</td>
-                    <td>{pedido.completedDate}</td>
-                    <td className="fw-bold">S/ {pedido.price?.toFixed(2)}</td>
-                    <td className="text-center">
-                      <button className="btn btn-outline-light btn-sm" onClick={() => handleEdit(pedido.id)}>
-                        <i className="bi bi-pencil-square"></i>
-                      </button>
-                    </td>
-                    <td className="text-center">
-                      <button className="btn btn-outline-danger btn-sm" onClick={() => handleDelete(pedido.id)}>
-                        <i className="bi bi-trash"></i>
-                      </button>
-                    </td>
-                  </tr>
+                  <React.Fragment key={pedido.id}>
+                    <tr
+                      onClick={() => toggleRow(pedido.id)}
+                      style={{ cursor: 'pointer' }}
+                      // 👇 AHORA USAMOS 'table-active-custom'
+                      className={expandedRowId === pedido.id ? 'table-active-custom' : ''}
+                    >
+                      <td className="text-center">
+                        <i className={`bi ${expandedRowId === pedido.id ? 'bi-chevron-up' : 'bi-chevron-down'}`}></i>
+                      </td>
+                      <td className="fw-bold" >{pedido.id}</td>
+                      <td >{getPlanName(pedido.idOrder)}</td>
+                      <td >{getClientName(pedido.clientId)}</td>
+                      <td>{pedido.ownerName}</td>
+                      <td><span className={`badge ${getRolBadge(pedido.status)}`}>{pedido.status}</span></td>
+                      <td className="fw-bold">S/ {pedido.price?.toFixed(2)}</td>
+
+                      {/* Botones (con stopPropagation para que no disparen el expandir al hacer click) */}
+                      <td className="text-center">
+                        <button className="btn btn-outline-light btn-sm"
+                          onClick={(e) => { e.stopPropagation(); handleEdit(pedido.id); }}>
+                          <i className="bi bi-pencil-square"></i>
+                        </button>
+                      </td>
+                      <td className="text-center">
+                        <button className="btn btn-outline-danger btn-sm"
+                          onClick={(e) => { e.stopPropagation(); handleDelete(pedido.id); }}>
+                          <i className="bi bi-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+
+                    {/* --- FILA DE DETALLES (Expandible) --- */}
+                    {expandedRowId === pedido.id && (
+                      <tr style={{ backgroundColor: 'rgba(255, 255, 255, 0.12)' }}>
+                        <td colSpan="9" className="p-4">
+                          <div className="row g-3 text-white">
+                            <div className="col-md-3">
+                              <strong className="d-block text-white fw-bold small mb-1">CÓDIGO DE PAGO</strong>
+                              <span className="font-monospace">{pedido.paymentCode}</span>
+                            </div>
+                            <div className="col-md-3">
+                              <strong className="d-block text-white fw-bold small mb-1">UBICACION</strong>
+                              {pedido.ubication || '-'}
+                            </div>
+                            <div className="col-md-3">
+                              <strong className="d-block text-white fw-bold small mb-1">DIRECCION</strong>
+                              {pedido.direction || '-'}
+                            </div>
+
+                            <div className="col-12"><hr className="border-light  my-0" /></div>
+
+                            <div className="col-md-3">
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA SOLICITUD:</strong>
+                              {pedido.requestDate}
+                            </div>
+                            <div className="col-md-3">
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA PAGO</strong>
+                              {pedido.paidDate || '-'}
+                            </div>
+                            <div className="col-md-3">
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA ESTIMADA</strong>
+                              {pedido.estimatedDeliveryDate || '-'}
+                            </div>
+                            <div className="col-md-3">
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA COMPLETADO</strong>
+                              {pedido.completedDate || '-'}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
