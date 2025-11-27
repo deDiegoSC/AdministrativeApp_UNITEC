@@ -1,9 +1,9 @@
 package com.unitec.product_service.repositories;
 
 import com.unitec.product_service.entities.Product;
-import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface ProductRepository extends CrudRepository<Product,Long> {
-
-
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
 }

@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 
 @Entity
@@ -21,15 +20,23 @@ public class Product {
 
     private String name;
 
+    @Column(nullable = false, length = 500)
     private String description;
 
+    @Column(nullable = false)
     private Double price;
 
+    @Column(nullable = false)
     private int stock;
 
+    @Column(nullable = false, updatable = false)
     private LocalDate productC;
 
     @Transient
     private int port;
 
+    @PrePersist
+    protected void onCreate() {
+        productC = LocalDate.now();
+    }
 }
