@@ -296,6 +296,23 @@ export default function PedidosEspecialesPage() {
     COMPLETED: 'COMPLETO Y ENTREGADO',
     REFUSED: 'RECHAZAD'
   };
+  const formatDate = (dateString) => {
+  if (!dateString) return '-';
+  const date = new Date(dateString);
+
+  // Opciones para formato legible
+  const options = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true, // para AM/PM
+  };
+
+  return date.toLocaleString('en-US', options); // ej: "11/20/2025, 12:00 AM"
+};
+
 
   return (
     <>
@@ -380,18 +397,18 @@ export default function PedidosEspecialesPage() {
                     {/* --- FILA DE DETALLES (Expandible) --- */}
                     {expandedRowId === pedido.id && (
                       <tr style={{ backgroundColor: 'rgba(255, 255, 255, 0.12)' }}>
-                        <td colSpan="9" className="p-4">
-                          <div className="row g-3 text-white">
+                        <td  colSpan="9" className="p-4">
+                          <div className="row g-3 text-white ms-4">
                             <div className="col-md-3">
-                              <strong className="d-block text-white fw-bold small mb-1">CÓDIGO DE PAGO</strong>
+                              <strong className="d-block text-white fw-bold small mb-1">CÓDIGO DE PAGO:</strong>
                               <span className="font-monospace">{pedido.paymentCode}</span>
                             </div>
                             <div className="col-md-3">
-                              <strong className="d-block text-white fw-bold small mb-1">UBICACION</strong>
+                              <strong className="d-block text-white fw-bold small mb-1">UBICACION:</strong>
                               {pedido.ubication || '-'}
                             </div>
                             <div className="col-md-3">
-                              <strong className="d-block text-white fw-bold small mb-1">DIRECCION</strong>
+                              <strong className="d-block text-white fw-bold small mb-1">DIRECCION:</strong>
                               {pedido.direction || '-'}
                             </div>
 
@@ -399,19 +416,19 @@ export default function PedidosEspecialesPage() {
 
                             <div className="col-md-3">
                               <strong className="d-block text-white small fw-bold mb-1">FECHA SOLICITUD:</strong>
-                              {pedido.requestDate}
+                              {formatDate(pedido.requestDate)}
                             </div>
                             <div className="col-md-3">
-                              <strong className="d-block text-white small fw-bold mb-1">FECHA PAGO</strong>
-                              {pedido.paidDate || '-'}
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA PAGO:</strong>
+                              {formatDate(pedido.paidDate)}
                             </div>
                             <div className="col-md-3">
-                              <strong className="d-block text-white small fw-bold mb-1">FECHA ESTIMADA</strong>
-                              {pedido.estimatedDeliveryDate || '-'}
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA ESTIMADA:</strong>
+                              {formatDate(pedido.estimatedDeliveryDate)}
                             </div>
                             <div className="col-md-3">
-                              <strong className="d-block text-white small fw-bold mb-1">FECHA COMPLETADO</strong>
-                              {pedido.completedDate || '-'}
+                              <strong className="d-block text-white small fw-bold mb-1">FECHA COMPLETADO:</strong>
+                              {formatDate(pedido.completedDate)}
                             </div>
                           </div>
                         </td>
