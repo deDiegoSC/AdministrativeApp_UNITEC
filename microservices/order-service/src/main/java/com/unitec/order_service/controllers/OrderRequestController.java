@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("orders/requests")
+@RequestMapping("requests")
 public class OrderRequestController {
 
     @Autowired
