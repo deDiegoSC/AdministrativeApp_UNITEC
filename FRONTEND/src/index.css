@@ -275,7 +275,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* Ajuste para el dropdown del perfil en el navbar oscuro */
 .profile-dropdown-menu {
-  left: 40% !important;
+  left: 30% !important;
   right: auto !important;
   transform: translateX(-50%);
   margin-top: 10px;

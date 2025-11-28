@@ -121,7 +121,7 @@ export default function PedidosPage() {
     borderRadius: 0,
     color: 'white',
     padding: '10px 0',
-    
+
   };
 
   const labelStyle = {
@@ -182,81 +182,77 @@ export default function PedidosPage() {
               }}>
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
                 <tr>
-                  <th className="text-white"style={{ width: '5%' }}>IMPRESIÓN</th>
-                  <th className="text-white" style={{ width: '5%' }}>CANTIDAD</th>
-                  <th className="text-white text-center"style={{ width: '20%' }}>PRECIO</th>
-                  <th className="text-white"style={{ width: '20%' }}>COLOR</th>
+                  <th className="text-white" >IMPRESIÓN</th>
+                  <th className="text-white" >B/N - CANTIDAD</th>
+
+                  <th className="text-white">PRECIO-COLOR</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style={{height: '35px'}}>
+                <tr style={{ height: '35px' }}>
                   <td>A4</td>
-                  <td>0.15<input className='ms-2 ps-2' style={styles.input}/></td>
-                  <td className='text-center'>0.15</td>
-                  <td><input style={styles.input} /></td>
+                  <td>S/ 0.15<input className='ms-2 ps-2' style={styles.input} /></td>
+                  <td>S/ <input style={styles.input} /></td>
                 </tr>
-                <tr>
+                <tr style={{ height: '35px' }}>
                   <td>A3</td>
-                  <td><input style={styles.input}/></td>
-                  <td className='text-center'>1.00</td>
-                  <td><input style={styles.input} /></td>
+                  <td>S/ 1.00<input className='ms-2 ps-2' style={styles.input} /></td>
+                  <td>S/ <input style={styles.input} /></td>
                 </tr>
-                <tr>
+                <tr style={{ height: '35px' }}>
                   <td>A2</td>
-                  <td><input style={styles.input}/></td>
-                  <td className='text-center'>2.50</td>
-                  <td><input style={styles.input} /></td>
+                  <td>S/ 2.50<input className='ms-2 ps-2' style={styles.input} /></td>
+                  <td>S/ <input style={styles.input} /></td>
                 </tr>
-                <tr>
+                <tr style={{ height: '35px' }}>
                   <td>A1</td>
-                  <td><input style={styles.input}/></td>
-                  <td className='text-center'>4.50</td>
-                  <td><input style={styles.input} /></td>
+                  <td>S/ 4.00<input className='ms-2 ps-2' style={styles.input} /></td>
+                  <td>S/ <input style={styles.input} /></td>
                 </tr>
-                <tr>
+                <tr style={{ height: '35px' }}>
                   <td>A0</td>
-                  <td><input style={styles.input}/></td>
-                  <td className='text-center'>8.50</td>
-                  <td><input style={styles.input} /></td>
-                </tr>
-                <tr>
-                  <td>DISCO</td>
-                  <td><input style={styles.input}/></td>
-                  <td className='text-center'>1.50</td>
+                  <td>S/ 8.50<input className='ms-2 ps-2' style={styles.input} /></td>
+                  <td>S/ <input style={styles.input} /></td>
                 </tr>
                 <tr>
                   <td>QUEMADO</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>1.50</td>
                 </tr>
                 <tr>
+                  <td>DISCO</td>
+                  <td><input style={styles.input} /></td>
+                  <td className='text-center'>1.50</td>
+                </tr>
+
+                <tr>
                   <td>SOBRE A4</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>1.00</td>
                 </tr>
                 <tr>
                   <td>SOBRE A3</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>1.50</td>
                 </tr>
                 <tr>
                   <td>FAIL</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>0.30</td>
                 </tr>
                 <tr>
                   <td>MICA A4</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>0.50</td>
                 </tr>
                 <tr>
                   <td>MICA A3</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>1.00</td>
                 </tr>
                 <tr>
                   <td>LAPIZ</td>
-                  <td><input style={styles.input}/></td>
+                  <td><input style={styles.input} /></td>
                   <td className='text-center'>1.00</td>
                 </tr>
               </tbody>
