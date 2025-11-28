@@ -185,7 +185,7 @@ export default function ClientesPage() {
         </div>
 
         {/* --- Tabla (READ) --- */}
-        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
+        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(10px)' }}>
           <div className="card-body">
             <table
               className="table table-hover align-middle fs-5"
@@ -196,7 +196,7 @@ export default function ClientesPage() {
                 '--bs-table-color': 'white'
               }}
             >
-              <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
+              <thead style={{ backgroundColor: 'rgba(238, 137, 74, 0.68)' }}>
                 <tr>
                   <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
                   <th className="text-white ">Nombre</th>
