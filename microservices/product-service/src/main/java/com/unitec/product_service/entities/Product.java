@@ -31,6 +31,9 @@ public class Product {
 
     @Column(nullable = false, updatable = false)
     private LocalDate productC;
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    private Category category;
 
     @Transient
     private int port;
