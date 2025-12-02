@@ -3,8 +3,11 @@ package com.unitec.product_service.services;
 import com.unitec.product_service.dto.ProductDTO;
 import com.unitec.product_service.dto.ProductResponseDTO;
 import com.unitec.product_service.dto.ProductUpdateDTO;
+import com.unitec.product_service.dto.CategoryResponseDTO;
 import com.unitec.product_service.entities.Product;
+import com.unitec.product_service.entities.Category;
 import com.unitec.product_service.repositories.ProductRepository;
+import com.unitec.product_service.repositories.CategoryRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
@@ -18,6 +21,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Autowired
     private ProductRepository repository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     @Autowired
     private Environment environment;
@@ -41,11 +47,21 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductResponseDTO save(ProductDTO productDTO) {
+        Category category = null;
+
+        // Solo asignar categoría si se envió el ID
+        if (productDTO.getCategoryId() != null) {
+            category = categoryRepository.findById(productDTO.getCategoryId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Categoría no encontrada con id: " + productDTO.getCategoryId()));
+        }
+
         Product product = Product.builder()
                 .name(productDTO.getName())
                 .description(productDTO.getDescription())
                 .price(productDTO.getPrice())
                 .stock(productDTO.getStock())
+                .category(category)
                 .build();
 
         Product savedProduct = repository.save(product);
@@ -74,6 +90,14 @@ public class ProductServiceImpl implements ProductService {
             product.setStock(productUpdateDTO.getStock());
         }
 
+        // Solo actualizar categoría si se envió el ID
+        if (productUpdateDTO.getCategoryId() != null) {
+            Category category = categoryRepository.findById(productUpdateDTO.getCategoryId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Categoría no encontrada con id: " + productUpdateDTO.getCategoryId()));
+            product.setCategory(category);
+        }
+
         Product updatedProduct = repository.save(product);
         return convertToResponseDTO(updatedProduct);
     }
@@ -96,6 +120,7 @@ public class ProductServiceImpl implements ProductService {
                 .stock(product.getStock())
                 .productC(product.getProductC())
                 .port(Integer.parseInt(environment.getProperty("local.server.port")))
+                .categoryId(product.getCategory() != null ? product.getCategory().getId() : null)
                 .build();
     }
 }

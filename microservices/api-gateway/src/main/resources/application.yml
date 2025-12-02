@@ -73,16 +73,13 @@ spring:
                 statusCodes: 500
                 fallbackUri: forward:/api/items/5
 
-        # ========== ITEM SERVICE ==========
-        - id: item-service
-          uri: lb://item-service
+        # ========== INVOICE SERVICE ==========
+        - id: invoice-service
+          uri: lb://invoice-service
           predicates:
-            - Path=/api/items/**
+            - Path=/api/invoices/**
           filters:
             - StripPrefix=2
-            - AddRequestHeader=token-request, UnitecHeader
-            - AddResponseHeader=token-response, SiUnitecHeader
-            - AddRequestParameter=name, UNITEC
 
         # ========== CITA SERVICE ==========
         - id: cita-service

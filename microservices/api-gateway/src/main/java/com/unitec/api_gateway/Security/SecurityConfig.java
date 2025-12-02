@@ -48,6 +48,8 @@ public class SecurityConfig {
 
                     authz.pathMatchers("/api/orders/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
+                    authz.pathMatchers("/api/invoices/**").hasAnyRole("USER", "ADMIN", "BOSS");
+
                     authz.pathMatchers("/api/items/**").authenticated();
 
                     authz.anyExchange().authenticated();
