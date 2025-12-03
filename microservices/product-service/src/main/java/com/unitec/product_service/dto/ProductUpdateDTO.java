@@ -7,7 +7,7 @@ import lombok.Data;
 
 @Data
 public class ProductUpdateDTO {
-    
+
     @Size(min = 2, max = 100, message = "El nombre debe tener entre 2 y 100 caracteres")
     private String name;
 
@@ -19,4 +19,6 @@ public class ProductUpdateDTO {
 
     @Min(value = 0, message = "El stock no puede ser negativo")
     private Integer stock;
+
+    private Long categoryId;
 }
