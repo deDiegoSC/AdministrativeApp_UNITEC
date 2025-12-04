@@ -4,6 +4,7 @@ import api from '../api/axiosConfig';
 // Ejemplo con prefijo: '/ms-productos/api/productos'
 // Ejemplo directo: '/api/productos'
 const PRODUCT_URL = '/api/products'; 
+const IMPRESSIONS_URL = '/api/products/impressions'
 
 export const getAllProducts = async () => {
   const response = await api.get(PRODUCT_URL);
@@ -22,4 +23,23 @@ export const updateProduct = async (id, productData) => {
 
 export const deleteProduct = async (id) => {
   await api.delete(`${PRODUCT_URL}/${id}`);
+};
+
+export const getAllImpressions = async () => {
+  const response = await api.get(IMPRESSIONS_URL);
+  return response.data;
+};
+
+export const createImpressions = async (impressionsData) => {
+  const response = await api.post(IMPRESSIONS_URL, impressionsData);
+  return response.data;
+};
+
+export const updateImpressions = async (id, impressionsData) => {
+  const response = await api.put(`${IMPRESSIONS_URL}/${id}`, impressionsData);
+  return response.data;
+};
+
+export const deleteImpressions = async (id) => {
+  await api.delete(`${IMPRESSIONS_URL}/${id}`);
 };

@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getAllProducts, createProduct, updateProduct, deleteProduct } from '../../services/productService';
+import {
+  getAllProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  getAllImpressions,
+  createImpressions,
+  updateImpressions,
+  deleteImpressions
+} from '../../services/productService';
 import toast from 'react-hot-toast';
 
-const emptyForm = {
+const emptyProductForm = {
   id: null,
   name: '',
   description: '', // Antes era 'descripcion'
@@ -11,147 +20,196 @@ const emptyForm = {
   productC: ''     // Antes era 'producC'
   // Nota: No incluimos 'port' aquí porque no lo editamos
 };
-export default function ProductosPage() {
-  const [products, setProducts] = useState([]);
-  const modalRef = useRef(null);
-  const [modalInstance, setModalInstance] = useState(null);
-  const [formData, setFormData] = useState(emptyForm);
-  const [modalMode, setModalMode] = useState('create');
+const emptyImpressionForm = {
+  id: null,
+  format: 'A4', // Valor por defecto
+  quantity: 0,
+  priceBlackWhite: 0,
+  priceColor: 0
+};
 
+// Lista de formatos disponibles
+const FORMAT_OPTIONS = ['A4', 'A3', 'A2', 'A1', 'A0'];
+export default function ProductosPage() {
+  const [activeTab, setActiveTab] = useState('products'); // Control de pestañas
+
+  // --- ESTADOS PRODUCTOS ---
+  const [products, setProducts] = useState([]);
+  const productModalRef = useRef(null);
+  const [productModalInstance, setProductModalInstance] = useState(null);
+  const [productFormData, setProductFormData] = useState(emptyProductForm);
+  const [productModalMode, setProductModalMode] = useState('create');
+
+  // --- ESTADOS IMPRESIONES ---
+  const [impressions, setImpressions] = useState([]);
+  const impressionModalRef = useRef(null);
+  const [impressionModalInstance, setImpressionModalInstance] = useState(null);
+  const [impressionFormData, setImpressionFormData] = useState(emptyImpressionForm);
+  const [impressionModalMode, setImpressionModalMode] = useState('create');
+
+  // Inicializar Modales
   useEffect(() => {
-    if (modalRef.current) {
-      const modal = new window.bootstrap.Modal(modalRef.current);
-      setModalInstance(modal);
+    if (productModalRef.current) {
+      setProductModalInstance(new window.bootstrap.Modal(productModalRef.current));
+    }
+    if (impressionModalRef.current) {
+      setImpressionModalInstance(new window.bootstrap.Modal(impressionModalRef.current));
     }
   }, []);
 
+  // Cargar datos al iniciar
   useEffect(() => {
     loadProducts();
+    loadImpressions();
   }, []);
 
+  // =================================================
+  //  LÓGICA DE PRODUCTOS (Igual a tu código)
+  // =================================================
   const loadProducts = async () => {
     try {
       const data = await getAllProducts();
       setProducts(data);
     } catch (error) {
       console.error("Error cargando productos:", error);
-      toast.error("Error al cargar la lista de productos.");
+      toast.error("Error al cargar productos.");
     }
   };
 
-  const handleFormChange = (e) => {
+  const handleProductFormChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setProductFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCreate = () => {
-    setModalMode('create');
+  const handleProductCreate = () => {
+    setProductModalMode('create');
     const today = new Date().toISOString().split('T')[0];
-    // Usamos 'productC'
-    setFormData({ ...emptyForm, productC: today });
-    if (modalInstance) modalInstance.show();
+    setProductFormData({ ...emptyProductForm, productC: today });
+    productModalInstance?.show();
   };
 
-  const handleEdit = (productId) => {
+  const handleProductEdit = (productId) => {
     const product = products.find(p => p.id === productId);
-    if (product && modalInstance) {
-      setModalMode('edit');
-      // Al editar, cargamos todos los datos del producto en el formulario
-      setFormData(product);
-      modalInstance.show();
+    if (product) {
+      setProductModalMode('edit');
+      setProductFormData(product);
+      productModalInstance?.show();
     }
   };
 
-  const handleDelete = (productId) => {
-    // Mostramos un toast personalizado
+  const handleProductDelete = (productId) => {
     toast((t) => (
       <div className="d-flex flex-column gap-2">
-        <span className="fw-bold text-white">
-          ¿Estás seguro de eliminar este producto?
-        </span>
+        <span className="fw-bold text-dark">¿Eliminar este producto?</span>
         <div className="d-flex justify-content-end gap-2">
-          {/* Botón Cancelar: Solo cierra el toast */}
-          <button
-            className="btn btn-sm btn-secondary"
-            onClick={() => toast.dismiss(t.id)}
-          >
-            Cancelar
-          </button>
-
-          {/* Botón Eliminar: Ejecuta la acción y cierra el toast */}
-          <button
-            className="btn btn-sm btn-danger"
-            onClick={() => {
-              toast.dismiss(t.id); // Cierra el toast de pregunta
-              executeDelete(productId); // Llama a la función real de borrado
-            }}
-          >
-            Sí, eliminar
-          </button>
+          <button className="btn btn-sm btn-secondary" onClick={() => toast.dismiss(t.id)}>Cancelar</button>
+          <button className="btn btn-sm btn-danger" onClick={() => { toast.dismiss(t.id); executeProductDelete(productId); }}>Sí, eliminar</button>
         </div>
       </div>
-    ), {
-      duration: 5000, // Se queda 5 segundos esperando respuesta
-      style: {
-        border: '1px solid #333',
-        padding: '16px',
-        color: '#333',
-      },
+    ), { duration: 5000, style: { border: '1px solid #333', padding: '16px', color: '#333' } });
+  };
+
+  const executeProductDelete = async (productId) => {
+    toast.promise(deleteProduct(productId), {
+      loading: 'Eliminando...',
+      success: 'Producto eliminado',
+      error: 'Error al eliminar',
+    }).then(() => loadProducts());
+  };
+
+  const handleProductSave = (e) => {
+    e.preventDefault();
+    const data = {
+      ...productFormData,
+      price: parseFloat(productFormData.price),
+      stock: parseInt(productFormData.stock)
+    };
+
+    const action = productModalMode === 'create'
+      ? createProduct(data)
+      : updateProduct(productFormData.id, data);
+    toast.promise(action, {
+      loading: 'Guardando...',
+      success: '¡Producto guardado!',
+      error: 'Error al guardar'
+    }).then(() => {
+      loadProducts();
+      productModalInstance?.hide();
     });
   };
 
-  // --- 2. FUNCIÓN QUE EJECUTA EL BORRADO (LÓGICA) ---
-  const executeDelete = async (productId) => {
-    // Aquí llamamos al servicio 'deleteProduct'
-    const deletePromise = deleteProduct(productId);
-
-    toast.promise(deletePromise, {
-      loading: 'Eliminando...',
-      success: 'Producto eliminado correctamente',
-      error: 'Error al eliminar el producto',
-    })
-      .then(() => {
-        loadProducts(); // Recargamos la tabla si tuvo éxito
-      })
-      .catch((err) => console.error("Error delete:", err));
+  // =================================================
+  //  LÓGICA DE IMPRESIONES (Copiando la lógica)
+  // =================================================
+  const loadImpressions = async () => {
+    try {
+      const data = await getAllImpressions();
+      setImpressions(data);
+    } catch (error) {
+      console.error("Error cargando impresiones:", error);
+      toast.error("Error al cargar impresiones.");
+    }
   };
 
-  const handleSave = (e) => { // Quitamos 'async' aquí porque usaremos promesas
-    e.preventDefault();
+  const handleImpressionFormChange = (e) => {
+    const { name, value } = e.target;
+    setImpressionFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-    const dataToSend = {
-      name: formData.name,
-      description: formData.description,
-      price: parseFloat(formData.price),
-      stock: parseInt(formData.stock),
-      productC: formData.productC
+  const handleImpressionCreate = () => {
+    setImpressionModalMode('create');
+    setImpressionFormData(emptyImpressionForm);
+    impressionModalInstance?.show();
+  };
+
+  const handleImpressionEdit = (id) => {
+    const imp = impressions.find(i => i.id === id);
+    if (imp) {
+      setImpressionModalMode('edit');
+      setImpressionFormData(imp);
+      impressionModalInstance?.show();
+    }
+  };
+
+  const handleImpressionDelete = (id) => {
+    toast((t) => (
+      <div className="d-flex flex-column gap-2">
+        <span className="fw-bold text-dark">¿Eliminar esta impresión?</span>
+        <div className="d-flex justify-content-end gap-2">
+          <button className="btn btn-sm btn-secondary" onClick={() => toast.dismiss(t.id)}>Cancelar</button>
+          <button className="btn btn-sm btn-danger" onClick={() => { toast.dismiss(t.id); executeImpressionDelete(id); }}>Sí, eliminar</button>
+        </div>
+      </div>
+    ), { duration: 5000, style: { border: '1px solid #333', padding: '16px', color: '#333' } });
+  };
+
+  const executeImpressionDelete = async (id) => {
+    toast.promise(deleteImpressions(id), {
+      loading: 'Eliminando...',
+      success: 'Impresión eliminada',
+      error: 'Error al eliminar',
+    }).then(() => loadImpressions());
+  };
+
+  const handleImpressionSave = (e) => {
+    e.preventDefault();
+    const data = {
+      ...impressionFormData,
+      quantity: parseInt(impressionFormData.quantity),
+      priceBlackWhite: parseFloat(impressionFormData.priceBlackWhite),
+      priceColor: parseFloat(impressionFormData.priceColor)
     };
 
-    // 1. Definimos la acción (Promesa) según el modo
-    // NO usamos 'await' aquí para que toast pueda rastrear el estado (loading/success)
-    const saveAction = modalMode === 'create'
-      ? createProduct(dataToSend)
-      : updateProduct(formData.id, dataToSend);
+    const action = impressionModalMode === 'create' ? createImpressions(data) : updateImpressions(impressionFormData.id, data);
 
-    // 2. Pasamos la acción al toast
-    toast.promise(saveAction, {
+    toast.promise(action, {
       loading: 'Guardando...',
-      success: modalMode === 'create' ? 'Producto creado con éxito!' : 'Producto actualizado!',
-      error: 'Error al guardar el producto.',
-    })
-      .then(() => {
-        // 3. Bloque .then(): Se ejecuta SOLO si el backend responde bien (200 OK)
-        loadProducts(); // Recargamos la tabla
-        if (modalInstance) modalInstance.hide(); // Cerramos modal
-        setFormData(emptyForm); // Limpiamos
-      })
-      .catch((error) => {
-        // 4. Bloque .catch(): Solo para loguear en consola, el toast ya mostró el error visualmente
-        console.error("Error en la operación:", error);
-      });
+      success: '¡Impresión guardada!',
+      error: 'Error al guardar'
+    }).then(() => {
+      loadImpressions();
+      impressionModalInstance?.hide();
+    });
   };
 
   const transparentInputStyle = {
@@ -159,146 +217,222 @@ export default function ProductosPage() {
     border: '1px solid rgba(255, 255, 255, 0.2)',
     color: 'white'
   };
+  const tableStyle = {
+    '--bs-table-bg': 'transparent',
+    '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.1)',
+    '--bs-table-border-color': 'rgba(255, 255, 255, 0.3)',
+    '--bs-table-color': 'white'
+  };
 
   return (
     <>
       <div className="container-fluid position-relative py-5" style={{ zIndex: 1 }}>
-        <div className="d-flex justify-content-between align-items-center mb-4 text-white">
-          <h1 className="h2 fw-bold ps-3">Gestión de Productos</h1>
-          <button className="btn btn-unitec-success me-3" onClick={handleCreate}>Añadir Producto</button>
+
+        {/* Header con Pestañas */}
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h1 className="h2 fw-bold text-white ps-3 mb-3">Gestión de Catálogo</h1>
+            <ul className="nav nav-pills ps-3">
+              <li className="nav-item">
+                <button
+                  className={`nav-link ${activeTab === 'products' ? 'active bg-unitec-success' : 'text-white'}`}
+                  onClick={() => setActiveTab('products')}
+                >
+                  <i className="bi bi-box-seam me-2"></i>Productos
+                </button>
+              </li>
+              <li className="nav-item ms-2">
+                <button
+                  className={`nav-link ${activeTab === 'impressions' ? 'active bg-unitec-success' : 'text-white'}`}
+                  onClick={() => setActiveTab('impressions')}
+                >
+                  <i className="bi bi-printer me-2"></i>Impresiones
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Botón Dinámico */}
+          <button
+            className="btn btn-unitec-cta me-3"
+            onClick={() => activeTab === 'products' ? handleProductCreate() : handleImpressionCreate()}
+          >
+            {activeTab === 'products' ? 'Añadir Producto' : 'Añadir Impresión'}
+          </button>
         </div>
 
+        {/* Contenedor de Tablas */}
         <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
           <div className="card-body">
-            <table className="table table-hover align-middle fs-5"
-              style={{
-                '--bs-table-bg': 'transparent',
-                '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.4)',
-                '--bs-table-border-color': 'rgba(255, 255, 255, 0.54)',
-                '--bs-table-color': 'white'
-              }}>
-              <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
-                <tr>
-                  <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
-                  <th className="text-white fw-bold fs-4" style={{ width: '15%' }}>Nombre</th>
-                  <th className="text-white" style={{ width: '35%' }}>Descripción</th>
-                  <th className="text-white">Precio</th>
-                  <th className="text-white text-center ">Stock</th>
-                  <th className="text-white text-center">Fecha</th>
-                  {/* Opcional: Si quieres ver el puerto solo para debug, descomenta esto */}
-                  {/* <th className="text-white-50" style={{fontSize:'0.8rem'}}>Puerto</th> */}
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
-                </tr>
-              </thead>
-              <tbody className='fw-light fs-5'>
-                {products.map((product) => (
-                  <tr key={product.id}>
-                    <td className="fw-bold">{product.id}</td>
-                    <td>{product.name}</td>
-                    <td>{product.description}</td>
-                    <td>S/ {product.price.toFixed(2)}</td>
-                    <td className='text-center'>{product.stock}</td>
-                    <td className='text-center'>{product.productC}</td>
-                    {/* Opcional: Mostrar puerto */}
-                    {/* <td className="text-white-50 small">{product.port}</td> */}
-                    <td className="text-center">
-                      <button className="btn btn-outline-light btn-sm" onClick={() => handleEdit(product.id)}>
-                        <i className="bi bi-pencil-square"></i>
-                      </button>
-                    </td>
-                    <td className="text-center">
-                      <button className="btn btn-outline-danger btn-sm" onClick={() => handleDelete(product.id)}>
-                        <i className="bi bi-trash"></i>
-                      </button>
-                    </td>
+
+            {/* === TABLA PRODUCTOS === */}
+            {activeTab === 'products' && (
+              <table className="table table-hover align-middle fs-5" style={tableStyle}>
+                <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
+                  <tr>
+                    <th className="text-white fw-bold">ID</th>
+                    <th className="text-white fw-bold">Nombre</th>
+                    <th className="text-white">Descripción</th>
+                    <th className="text-white">Precio</th>
+                    <th className="text-white">Stock</th>
+                    <th className="text-white">Fecha</th>
+                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
+                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className='fw-light'>
+                  {products.map((p) => (
+                    <tr key={p.id}>
+                      <td className="fw-bold">{p.id}</td>
+                      <td>{p.name}</td>
+                      <td>{p.description}</td>
+                      <td>S/ {p.price.toFixed(2)}</td>
+                      <td>{p.stock}</td>
+                      <td>{p.productC}</td>
+                      <td className="text-center">
+                        <button className="btn btn-outline-light btn-sm" onClick={() => handleProductEdit(p.id)}><i className="bi bi-pencil-square"></i></button>
+                      </td>
+                      <td className="text-center">
+                        <button className="btn btn-outline-danger btn-sm" onClick={() => handleProductDelete(p.id)}><i className="bi bi-trash"></i></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {/* === TABLA IMPRESIONES === */}
+            {activeTab === 'impressions' && (
+              <table className="table table-hover align-middle fs-5" style={tableStyle}>
+                <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
+                  <tr>
+                    <th className="text-white fw-bold">ID</th>
+                    <th className="text-white fw-bold">Formato</th>
+                    <th className="text-white">Cantidad</th>
+                    <th className="text-white">Precio B/N</th>
+                    <th className="text-white">Precio Color</th>
+                    <th className="text-white">Fecha Crea</th>
+                    <th className="text-white text-center">Estado</th>
+                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
+                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
+                  </tr>
+                </thead>
+                <tbody className='fw-light'>
+                  {impressions.map((imp) => (
+                    <tr key={imp.id}>
+                      <td className="fw-bold">{imp.id}</td>
+                      <td>{imp.format}</td>
+                      <td>{imp.quantity}</td>
+                      <td>S/ {imp.priceBlackWhite?.toFixed(2)}</td>
+                      <td>S/ {imp.priceColor?.toFixed(2)}</td>
+                      <td>{imp.createdAt}</td>
+                      <td className="text-center">
+                        {imp.active ? <span className="badge bg-success">Activo</span> : <span className="badge bg-secondary">Inactivo</span>}
+                      </td>
+                      <td className="text-center">
+                        <button className="btn btn-outline-light btn-sm" onClick={() => handleImpressionEdit(imp.id)}><i className="bi bi-pencil-square"></i></button>
+                      </td>
+                      <td className="text-center">
+                        <button className="btn btn-outline-danger btn-sm" onClick={() => handleImpressionDelete(imp.id)}><i className="bi bi-trash"></i></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="modal fade" id="productModal" tabIndex="-1" aria-hidden="true" ref={modalRef}>
+      {/* === MODAL DE PRODUCTOS === */}
+      <div className="modal fade" id="productModal" tabIndex="-1" aria-hidden="true" ref={productModalRef}>
         <div className="modal-dialog">
-          <div className="modal-content bg-dark text-white">
-            <form onSubmit={handleSave}>
-              <div className="modal-header">
-                <h5 className="modal-title fw-bold">{modalMode === 'create' ? 'Añadir Producto' : 'Editar Producto'}</h5>
-                <button type="button"
-                  className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          <div className="modal-content bg-dark text-white" style={{ backdropFilter: 'blur(10px)' }}>
+            <form onSubmit={handleProductSave}>
+              <div className="modal-header border-secondary">
+                <h5 className="modal-title fw-bold">{productModalMode === 'create' ? 'Nuevo Producto' : 'Editar Producto'}</h5>
+                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
               </div>
-
+              <div className="modal-body">
+                <div className="mb-3">
+                  <label className="text-white-50">Nombre</label>
+                  <input type="text" className="form-control shadow-none" name="name" value={productFormData.name} onChange={handleProductFormChange} style={transparentInputStyle} required />
+                </div>
+                <div className="mb-3">
+                  <label className="text-white-50">Descripción</label>
+                  <textarea className="form-control shadow-none" name="description" value={productFormData.description} onChange={handleProductFormChange} style={transparentInputStyle} rows="2"></textarea>
+                </div>
+                <div className="row">
+                  <div className="col-6 mb-3">
+                    <label className="text-white-50">Precio (S/)</label>
+                    <input type="number" className="form-control shadow-none" name="price" value={productFormData.price} onChange={handleProductFormChange} style={transparentInputStyle} step="0.01" required />
+                  </div>
+                  <div className="col-6 mb-3">
+                    <label className="text-white-50">Stock</label>
+                    <input type="number" className="form-control shadow-none" name="stock" value={productFormData.stock} onChange={handleProductFormChange} style={transparentInputStyle} required />
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="text-white-50">Fecha</label>
+                  <input type="date" className="form-control shadow-none" name="productC" value={productFormData.productC} onChange={handleProductFormChange} style={transparentInputStyle} required />
+                </div>
+              </div>
+              <div className="modal-footer border-secondary">
+                <button type="button" className="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
+                <button type="submit" className="btn btn-unitec-cta">Guardar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {/* === MODAL DE IMPRESIONES (ACTUALIZADO CON SELECT) === */}
+      <div className="modal fade" id="impressionModal" tabIndex="-1" aria-hidden="true" ref={impressionModalRef}>
+        <div className="modal-dialog">
+          <div className="modal-content bg-dark text-white" style={{ backdropFilter: 'blur(10px)' }}>
+            <form onSubmit={handleImpressionSave}>
+              <div className="modal-header border-secondary">
+                <h5 className="modal-title fw-bold">{impressionModalMode === 'create' ? 'Nueva Impresión' : 'Editar Impresión'}</h5>
+                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
               <div className="modal-body">
 
-                {modalMode === 'edit' && (
-                  <div className="mb-3">
-                    <label className="form-label text-white-50">ID</label>
-                    <input
-                      type="text"
-                      className="form-control shadow-none"
-                      value={formData.id || ''}
-                      readOnly
-                      disabled
-                      style={{ ...transparentInputStyle, opacity: 0.6, cursor: 'not-allowed' }}
-                    />
-                  </div>
-                )}
+                {/* --- AQUÍ ESTÁ EL CAMBIO CLAVE: EL SELECT --- */}
+                <div className="mb-3">
+                  <label className="text-white-50">Formato</label>
+                  <select
+                    className="form-select bg-dark text-white border-secondary shadow-none"
+                    name="format"
+                    value={impressionFormData.format}
+                    onChange={handleImpressionFormChange}
+                    style={{ ...transparentInputStyle, cursor: 'pointer' }}
+                    required
+                  >
+                    {FORMAT_OPTIONS.map(format => (
+                      // Usamos text-dark en las opciones para que sean legibles en el dropdown blanco por defecto
+                      <option key={format} value={format}>
+                        {format}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {/* ------------------------------------------ */}
 
                 <div className="mb-3">
-                  <label className="form-label text-white-50">Nombre</label>
-                  <input
-                    type="text"
-                    className="form-control shadow-none"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleFormChange}
-                    style={transparentInputStyle}
-                    required />
+                  <label className="text-white-50">Cantidad Base</label>
+                  <input type="number" className="form-control shadow-none" name="quantity" value={impressionFormData.quantity} onChange={handleImpressionFormChange} style={transparentInputStyle} required />
                 </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-white-50">Descripción</label>
-                  {/* OJO: name="description" para coincidir con el backend */}
-                  <textarea
-                    className="form-control shadow-none"
-                    name="description"
-                    value={formData.description}
-                    onChange={handleFormChange}
-                    style={transparentInputStyle}
-                    rows="2"></textarea>
-                </div>
-
                 <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Precio (S/)</label>
-                    <input
-                      type="number"
-                      className="form-control shadow-none"
-                      name="price"
-                      value={formData.price}
-                      onChange={handleFormChange}
-                      style={transparentInputStyle}
-                      step="0.01"
-                      min="0"
-                      required />
+                  <div className="col-6 mb-3">
+                    <label className="text-white-50">Precio B/N (S/)</label>
+                    <input type="number" className="form-control shadow-none" name="priceBlackWhite" value={impressionFormData.priceBlackWhite} onChange={handleImpressionFormChange} style={transparentInputStyle} step="0.01" required />
                   </div>
-
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Stock</label>
-                    <input type="number" className="form-control shadow-none" name="stock" value={formData.stock} onChange={handleFormChange} style={transparentInputStyle} min="0" required />
+                  <div className="col-6 mb-3">
+                    <label className="text-white-50">Precio Color (S/)</label>
+                    <input type="number" className="form-control shadow-none" name="priceColor" value={impressionFormData.priceColor} onChange={handleImpressionFormChange} style={transparentInputStyle} step="0.01" required />
                   </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-white-50">Fecha</label>
-                  {/* OJO: name="productC" para coincidir con el backend */}
-                  <input type="date" className="form-control shadow-none" name="productC" value={formData.productC} onChange={handleFormChange} style={transparentInputStyle} required />
                 </div>
               </div>
-
-              <div className="modal-footer">
+              <div className="modal-footer border-secondary">
                 <button type="button" className="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
                 <button type="submit" className="btn btn-unitec-cta">Guardar</button>
               </div>
