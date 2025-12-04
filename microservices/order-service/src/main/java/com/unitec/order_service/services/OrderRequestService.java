@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -143,5 +144,17 @@ public class OrderRequestService {
                 orderRequest.getCompletedDate(),
                 order.getPrice()
         );
+    }
+
+    public long getCountByStatus(EOrderStatus status) {
+        return orderRequestRepository.countByStatus(status);
+    }
+
+    public long getCountOfActiveOrders() {
+        List<EOrderStatus> activeStatuses = Arrays.asList(
+                EOrderStatus.IN_REVIEW,
+                EOrderStatus.PAID
+        );
+        return orderRequestRepository.countByStatusIn(activeStatuses);
     }
 }

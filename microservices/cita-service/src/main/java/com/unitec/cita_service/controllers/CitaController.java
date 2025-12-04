@@ -1,9 +1,11 @@
 package com.unitec.cita_service.controllers;
 
+import com.unitec.cita_service.dto.CitaStatusCountDTO;
 import com.unitec.cita_service.dto.ClientCitaRequest;
 import com.unitec.cita_service.dto.ClientPaymentRequest;
 import com.unitec.cita_service.dto.EmployeeCitaUpdateRequest;
 import com.unitec.cita_service.entities.Cita;
+import com.unitec.cita_service.entities.ECitaStatus;
 import com.unitec.cita_service.services.CitaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -63,4 +65,16 @@ public class CitaController {
             @Valid @RequestBody EmployeeCitaUpdateRequest request) {
         return ResponseEntity.ok(citaService.updateCitaByEmployee(id, request));
     }
+    @Operation( summary = "Sirve para obtener la cantidad por estado")
+    @GetMapping("/employee/count/{status}")
+    public ResponseEntity<Long> getCountByStatus(@PathVariable ECitaStatus status){
+        return ResponseEntity.ok(citaService.getCountByStatus(status));
+    }
+
+    @Operation(summary = "Obtener cantidad de citas pendientes (IN_REVIEW, APPROVED, PAID)")
+    @GetMapping("/employee/count/pending")
+    public ResponseEntity<Long> getActiveCount() {
+        return ResponseEntity.ok(citaService.getCountOfActiveCitas());
+    }
+
 }

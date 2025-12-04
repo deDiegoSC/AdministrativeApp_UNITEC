@@ -1,5 +1,6 @@
 package com.unitec.cita_service.services;
 
+import com.unitec.cita_service.dto.CitaStatusCountDTO;
 import com.unitec.cita_service.dto.ClientCitaRequest;
 import com.unitec.cita_service.dto.ClientPaymentRequest;
 import com.unitec.cita_service.dto.EmployeeCitaUpdateRequest;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -145,4 +147,19 @@ public class CitaService {
                     "Transición de estado inválida: " + currentStatus + " -> " + newStatus);
         }
     }
+
+    //METODO PARA OBTENER CANTIDAD POR EL ESTADO
+    public long getCountByStatus(ECitaStatus status) {
+        return citaRepository.countByStatus(status);
+    }
+    //CONTAR TODAS LAS CITAS CON IN_REVIEW, APPROVED, PAID
+    public long getCountOfActiveCitas() {
+        List<ECitaStatus> activeStatuses = Arrays.asList(
+                ECitaStatus.IN_REVIEW,
+                ECitaStatus.APPROVED,
+                ECitaStatus.PAID
+        );
+        return citaRepository.countByStatusIn(activeStatuses);
+    }
+
 }
