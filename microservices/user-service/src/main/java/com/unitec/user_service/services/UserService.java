@@ -17,4 +17,6 @@ public interface UserService {
     UserResponseDTO findByDni(String dni);
     List<UserResponseDTO> findByRole(ERole role);
     List<UserResponseDTO> findEmployees();
+    long getTotalUsersCount();
+    long getActiveUsersCount();
 }

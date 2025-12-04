@@ -1,6 +1,8 @@
 package com.unitec.cita_service.repositories;
 
+import com.unitec.cita_service.dto.CitaStatusCountDTO;
 import com.unitec.cita_service.entities.Cita;
+import com.unitec.cita_service.entities.ECitaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,4 +26,8 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
             @Param("endDate") LocalDateTime endDate,
             @Param("excludeId") Long excludeId
     );
+
+    long countByStatus(ECitaStatus status);
+    long countByStatusIn(List<ECitaStatus> statuses);
+
 }
