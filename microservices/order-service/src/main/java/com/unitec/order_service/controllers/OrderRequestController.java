@@ -59,4 +59,14 @@ public class OrderRequestController {
     public ResponseEntity<OrderRequest> refuseOrderRequest(@PathVariable Long id) {
         return ResponseEntity.ok(orderRequestService.refuseOrderRequest(id));
     }
+    @GetMapping("/count/{status}")
+    public ResponseEntity<Long> getCountByStatus(@PathVariable EOrderStatus status) {
+        return ResponseEntity.ok(orderRequestService.getCountByStatus(status));
+    }
+
+    @GetMapping("/count/pending")
+    public ResponseEntity<Long> getActiveOrdersCount() {
+        return ResponseEntity.ok(orderRequestService.getCountOfActiveOrders());
+    }
+
 }

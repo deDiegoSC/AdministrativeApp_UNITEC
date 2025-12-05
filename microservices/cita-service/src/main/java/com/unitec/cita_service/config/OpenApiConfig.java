@@ -7,9 +7,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @OpenAPIDefinition(
         info = @Info(
-                title="User CRUD",
+                title="CITASCRUD",
                 version= "1.0.0",
-                description = "Este es el crud de administracio nde usuarios"
+                description = "Este es el crud de administracio nde citas"
         )
 )
 public class OpenApiConfig {

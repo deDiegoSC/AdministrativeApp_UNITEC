@@ -159,5 +159,18 @@ public class UserServiceImpl implements UserService {
                 .dateC(user.getDateC())
                 .build();
     }
+    //CONTAR USUARIOS
+    @Override
+    @Transactional(readOnly = true)
+    public long getTotalUsersCount() {
+        return userRepository.count();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long getActiveUsersCount() {
+        return userRepository.countByEnabledStatus(true);
+    }
+
 
 }

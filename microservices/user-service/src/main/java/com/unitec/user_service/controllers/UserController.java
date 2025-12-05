@@ -102,4 +102,19 @@ public class UserController {
         List<UserResponseDTO> employees = userService.findEmployees();
         return ResponseEntity.ok(employees);
     }
+
+    @Operation(summary = "Obtener el total de usuarios registrados")
+    @GetMapping("/count/total")
+    public ResponseEntity<Long> getTotalUsersCount() {
+        logger.info("Obteniendo total de usuarios");
+        return ResponseEntity.ok(userService.getTotalUsersCount());
+    }
+
+    @Operation(summary = "Obtener cantidad de usuarios activos")
+    @GetMapping("/count/active")
+    public ResponseEntity<Long> getActiveUsersCount() {
+        logger.info("Obteniendo usuarios activos");
+        return ResponseEntity.ok(userService.getActiveUsersCount());
+    }
+
 }
