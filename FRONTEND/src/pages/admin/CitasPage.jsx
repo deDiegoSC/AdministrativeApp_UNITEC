@@ -268,11 +268,11 @@ export default function CitasPage() {
 
                 <h6 className="text-unitec-accent mb-3 text-uppercase fw-bold">Detalles de la Cita</h6>
                 <div className="row">
-                  <div className="col-md-6 mb-3">
+                  <div className="col-md-4 mb-3">
                     <label className="form-label text-white-50">Fecha y Hora</label>
                     <input type="datetime-local" className="form-control shadow-none" name="requestedDate" value={formData.requestedDate} onChange={handleFormChange} style={transparentInputStyle} required />
                   </div>
-                  <div className="col-md-6 mb-3">
+                  <div className="col-md-4 mb-3">
                     <label className="form-label text-white-50">Estado</label>
                     <select className="form-select shadow-none" name="status" value={formData.status} onChange={handleFormChange} style={transparentInputStyle}>
                       <option value="IN_REVIEW" className="text-dark">En Revisión</option>
@@ -280,6 +280,10 @@ export default function CitasPage() {
                       <option value="COMPLETED" className="text-dark">Completado</option>
                       <option value="CANCELLED" className="text-dark">Cancelado</option>
                     </select>
+                  </div>
+                  <div className="col-md-4 mb-3">
+                    <label className="form-label text-white-50">Precio Estimado (S/)</label>
+                    <input type="number" className="form-control shadow-none" name="price" value={formData.price} onChange={handleFormChange} style={transparentInputStyle} step="0.01" min="0" />
                   </div>
                   <div className="col-12 mb-3">
                     <label className="form-label text-white-50">Ubicación</label>
@@ -289,10 +293,7 @@ export default function CitasPage() {
                     <label className="form-label text-white-50">Detalles</label>
                     <textarea className="form-control shadow-none" name="details" value={formData.details} onChange={handleFormChange} style={transparentInputStyle} rows="2"></textarea>
                   </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label text-white-50">Precio Estimado (S/)</label>
-                    <input type="number" className="form-control shadow-none" name="price" value={formData.price} onChange={handleFormChange} style={transparentInputStyle} step="0.01" min="0" />
-                  </div>
+                  
                 </div>
               </div>
               

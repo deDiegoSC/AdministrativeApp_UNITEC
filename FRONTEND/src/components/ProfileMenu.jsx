@@ -53,14 +53,7 @@ export  function ProfileMenu() {
       </a>
       
       <ul className="dropdown-menu profile-dropdown-menu shadow-lg end-0">
-        <li>
-          <h6 className="dropdown-header text-white-50">
-            {user?.email || 'Usuario'}
-          </h6>
-          <div className="dropdown-item-text text-xs text-white-50">
-            Rol: {user?.role}
-          </div>
-        </li>
+
         
         <li><hr className="dropdown-divider" /></li>
 
@@ -72,6 +65,12 @@ export  function ProfileMenu() {
             </Link>
           </li>
         )}
+
+        <li>
+          <Link className="dropdown-item" to="/solicitar-cita">
+            <i className="bi bi-calendar-check me-2"></i> Mis Pedidos
+          </Link>
+        </li>
 
         <li>
           <Link className="dropdown-item" to="/solicitar-cita">
