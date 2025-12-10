@@ -353,3 +353,30 @@ select.form-select {
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
 }
+.table-transparent {
+  --bs-table-bg: transparent;
+  --bs-table-accent-bg: transparent;
+}
+.table-white-transparent {
+  --bs-table-bg: rgba(255, 255, 255, 0.348);
+  --bs-table-accent-bg: rgba(255, 255, 255, 0.511);
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.362);
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.311);
+}
+.table-glass {
+  --bs-table-bg: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 10px;
+}
+/* Chrome, Edge, Safari */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
