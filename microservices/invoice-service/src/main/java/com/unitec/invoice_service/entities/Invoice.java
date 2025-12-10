@@ -17,6 +17,9 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private Long clientId;
+
     @Column(nullable = false, length = 150)
     private String clientName;
 

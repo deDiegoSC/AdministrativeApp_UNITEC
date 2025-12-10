@@ -50,7 +50,7 @@ public class SecurityConfig {
 
                     authz.pathMatchers("/api/invoices/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
-                    authz.pathMatchers("/api/items/**").authenticated();
+                    authz.pathMatchers("/api/sales/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
                     authz.anyExchange().authenticated();
                 })

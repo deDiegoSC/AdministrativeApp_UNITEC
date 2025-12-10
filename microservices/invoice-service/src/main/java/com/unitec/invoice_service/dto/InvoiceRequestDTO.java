@@ -8,6 +8,9 @@ import java.util.List;
 @Data
 public class InvoiceRequestDTO {
 
+    @NotNull(message = "El ID del cliente es requerido")
+    private Long clientId;
+
     @NotBlank(message = "El nombre del cliente es requerido")
     @Size(min = 2, max = 150,
             message = "El nombre del cliente debe tener entre 2 y 150 caracteres")
