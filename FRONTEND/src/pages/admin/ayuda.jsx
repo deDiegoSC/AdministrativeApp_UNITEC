@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import imaCita from '../../assets/servicioplano.png'; // Fondo de la sección
+import imagenTopo from '../../assets/servicioplano.png'; // Fondo de la sección
 import ubiServi from '../../assets/ubicacion.png'; // Imagen lateral (puedes cambiarla)
 
 export default function CitaClientePage() {
