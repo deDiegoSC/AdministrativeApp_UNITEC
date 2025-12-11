@@ -2,7 +2,7 @@ import React from 'react';
 import { Outlet, Link, NavLink } from 'react-router-dom';
 import fondoNav from '../assets/fondo-nav.png';
 import logoUnitec from '../assets/logo-naranja.png'; // <-- Tu logo naranja
-import fondoCrud from '../assets/fondoCrud.png'
+import fondoCrud from '../assets/FonOp2.png'
 const AdminSidebar = () => {
   return (
     <div
@@ -138,7 +138,7 @@ export default function AdminLayout() {
           minHeight: '100vh',
 overflowY: 'auto',
           // --- AQUI ESTÁ LA MAGIA DEL FONDO ---
-          backgroundImage: `linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)),url(${fondoCrud})`, // Usa la variable que importaste
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)),url(${fondoCrud})`, // Usa la variable que importaste
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundAttachment: 'fixed', // Efecto Parallax (la imagen se queda quieta)

@@ -63,11 +63,12 @@ export default function PedidosEspecialesPage() {
   }, []);
 
   const openStatusModal = (pedido) => {
+    setSelectedPedido(pedido);
+
     setStatusForm({
       id: pedido.id,
       status: pedido.status
     });
-
     const modal = new bootstrap.Modal(modalStatusRef.current);
     modal.show();
   };
@@ -125,7 +126,9 @@ export default function PedidosEspecialesPage() {
   };
   const handleSaveStatus = async () => {
     try {
-      await updateOrdersRequestsStatus(selectedPedido.id, selectedPedido.status);
+      await updateOrdersRequestsStatus(statusForm.id, {
+        status: statusForm.status       // <--- CAMBIO 2 (OBLIGATORIO)
+      });
       toast.success('Estado actualizado correctamente');
       closeStatusModal();
       loadPedidos(); // Recarga la tabla
@@ -297,21 +300,21 @@ export default function PedidosEspecialesPage() {
     REFUSED: 'RECHAZAD'
   };
   const formatDate = (dateString) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
+    if (!dateString) return '-';
+    const date = new Date(dateString);
 
-  // Opciones para formato legible
-  const options = {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true, // para AM/PM
+    // Opciones para formato legible
+    const options = {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true, // para AM/PM
+    };
+
+    return date.toLocaleString('en-US', options); // ej: "11/20/2025, 12:00 AM"
   };
-
-  return date.toLocaleString('en-US', options); // ej: "11/20/2025, 12:00 AM"
-};
 
 
   return (
@@ -397,7 +400,7 @@ export default function PedidosEspecialesPage() {
                     {/* --- FILA DE DETALLES (Expandible) --- */}
                     {expandedRowId === pedido.id && (
                       <tr style={{ backgroundColor: 'rgba(255, 255, 255, 0.12)' }}>
-                        <td  colSpan="9" className="p-4">
+                        <td colSpan="9" className="p-4">
                           <div className="row g-3 text-white ms-4">
                             <div className="col-md-3">
                               <strong className="d-block text-white fw-bold small mb-1">CÓDIGO DE PAGO:</strong>
@@ -588,7 +591,7 @@ export default function PedidosEspecialesPage() {
               <div className="modal-body">
 
                 <div className="mb-3">
-                    <label className="form-label text-white-50 fw-bold mb-0">ID DEL PEDIDO: {statusForm.id || ''}</label>
+                  <label className="form-label text-white-50 fw-bold mb-0">ID DEL PEDIDO: {statusForm.id || ''}</label>
                 </div>
 
                 <div className="mb-3">

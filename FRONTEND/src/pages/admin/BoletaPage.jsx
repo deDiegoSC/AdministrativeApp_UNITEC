@@ -1,352 +1,410 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import toast from 'react-hot-toast';
+import { getAllProducts, getAllImpressions } from '../../services/productService';
+// 👇 1. IMPORTAMOS LAS LIBRERÍAS PARA PDF
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
-// 1. Define tus productos y precios.
-// En una app real, esto vendría de tu base de datos (del CRUD de Productos).
-const productsConfig = [
-  { id: 'impA4', name: 'IMPRESIÓN A4', bw: 0.15, color: 1.00 },
-  { id: 'impA3', name: 'IMPRESIÓN A3', bw: 1.00, color: 2.00 },
-  { id: 'impA2', name: 'IMPRESIÓN A2', bw: 2.50, color: 4.00 },
-  { id: 'impA1', name: 'IMPRESIÓN A1', bw: 4.50, color: 8.00 },
-  { id: 'impA0', name: 'IMPRESIÓN A0', bw: 8.50, color: 15.00 },
-  { id: 'divider', name: 'divider' }, // Esto es un separador
-  { id: 'dicos', name: 'DICOS', bw: 1.50, color: null },
-  { id: 'quemado', name: 'QUEMADO', bw: 1.50, color: null },
-  { id: 'sobreA4', name: 'SOBRE A4', bw: 1.00, color: null },
-  { id: 'sobreA3', name: 'SOBRE A3', bw: 1.50, color: null },
-  { id: 'fail', name: 'FAIL', bw: 0.30, color: null },
-  { id: 'micaA4', name: 'MICA A4', bw: 0.50, color: null },
-  { id: 'micaA3', name: 'MICA A3', bw: 1.00, color: null },
-  { id: 'lapiz', name: 'LAPIZ/LAPICERO', bw: 1.00, color: null },
-];
-
-// Componente de Fila de Producto reutilizable
-function ProductRow({ product, quantities, handleChange }) {
-  if (product.id === 'divider') {
-    return (
-      <tr>
-        <td colSpan="4"><hr className="my-2" /></td>
-      </tr>
-    );
-  }
-
-  const bwQty = quantities[`${product.id}_bw`] || 0;
-  const colorQty = quantities[`${product.id}_color`] || 0;
-
-  return (
-    <tr className="align-middle">
-      {/* Nombre del Producto */}
-      <td>
-        <label htmlFor={`${product.id}_bw`} className="form-label mb-0">
-          {product.name}
-        </label>
-      </td>
-
-      {/* Cantidad Blanco/Negro */}
-      <td style={{ minWidth: '100px' }}>
-        <input
-          type="number"
-          className="form-control form-control-sm text-center"
-          id={`${product.id}_bw`}
-          value={bwQty === 0 ? '' : bwQty}
-          onChange={(e) => handleChange(product.id, 'bw', e.target.value)}
-          min="0"
-        />
-      </td>
-
-      {/* Precio B/N */}
-      <td className="text-center">{product.bw.toFixed(2)}</td>
-
-      {/* Cantidad Color */}
-      <td style={{ minWidth: '100px' }}>
-        <input
-          type="number"
-          className="form-control form-control-sm text-center"
-          id={`${product.id}_color`}
-          value={colorQty === 0 ? '' : colorQty}
-          onChange={(e) => handleChange(product.id, 'color', e.target.value)}
-          min="0"
-          disabled={product.color === null} // Deshabilitado si no hay precio de color
-        />
-      </td>
-    </tr>
-  );
-}
-
-// Página Principal de Pedidos
 export default function PedidosPage() {
-  // 2. Estado para guardar TODAS las cantidades en un solo objeto
+  const [nombreCliente, setNombreCliente] = useState('');
+
+  const [dbProducts, setDbProducts] = useState([]);
+  const [dbImpressions, setDbImpressions] = useState([]);
   const [quantities, setQuantities] = useState({});
+  const [cart, setCart] = useState([]);
 
-  // 3. Función para manejar cambios en CUALQUIER input
-  const handleQuantityChange = (productId, type, value) => {
-    const numValue = Math.max(0, parseInt(value) || 0);
+  useEffect(() => {
+    loadData();
+  }, []);
 
-    setQuantities((prev) => ({
+  const loadData = async () => {
+    try {
+      const [productsData, impressionsData] = await Promise.all([
+        getAllProducts(),
+        getAllImpressions()
+      ]);
+      setDbProducts(productsData);
+      setDbImpressions(impressionsData);
+    } catch (error) {
+      console.error("Error cargando catálogo:", error);
+      toast.error("Error al cargar productos e impresiones.");
+    }
+  };
+
+  const handleQuantityChange = (key, value) => {
+    const val = parseInt(value);
+    setQuantities(prev => ({
       ...prev,
-      [`${productId}_${type}`]: numValue,
+      [key]: val > 0 ? val : ''
     }));
   };
 
-  // 4. Cálculo del Total (se recalcula solo si 'quantities' cambia)
-  const total = useMemo(() => {
-    let currentTotal = 0;
-    for (const key in quantities) {
-      const quantity = quantities[key];
-      if (quantity > 0) {
-        const [productId, type] = key.split('_'); // ej: "impA4", "bw"
-        const product = productsConfig.find((p) => p.id === productId);
-        if (product && product[type]) {
-          currentTotal += product[type] * quantity;
-        }
+  const handleAddToBoleta = () => {
+    const newItems = [];
+    dbImpressions.forEach(imp => {
+      const qtyBN = quantities[`imp_${imp.id}_bw`];
+      if (qtyBN > 0) {
+        newItems.push({
+          id: `item_imp_${imp.id}_bw_${Date.now()}`,
+          name: `${imp.format} (B/N)`,
+          price: imp.priceBlackWhite,
+          quantity: qtyBN,
+          total: imp.priceBlackWhite * qtyBN,
+          type: 'impresion'
+        });
       }
-    }
-    return currentTotal;
-  }, [quantities]);
+      const qtyColor = quantities[`imp_${imp.id}_color`];
+      if (qtyColor > 0) {
+        newItems.push({
+          id: `item_imp_${imp.id}_color_${Date.now()}`,
+          name: `${imp.format} (Color)`,
+          price: imp.priceColor,
+          quantity: qtyColor,
+          total: imp.priceColor * qtyColor,
+          type: 'impresion'
+        });
+      }
+    });
+    dbProducts.forEach(prod => {
+      const qty = quantities[`prod_${prod.id}`];
+      if (qty > 0) {
+        newItems.push({
+          id: `item_prod_${prod.id}_${Date.now()}`,
+          name: prod.name,
+          price: prod.price,
+          quantity: qty,
+          total: prod.price * qty,
+          type: 'producto'
+        });
+      }
+    });
 
-  // 5. Función para registrar (envío a la base de datos)
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log("Pedido a registrar:", quantities);
-    console.log("Total:", total.toFixed(2));
-    // Aquí es donde llamarías a tu API para guardar el pedido
-    // ...
-    // Después de guardar, limpias el formulario:
-    // setQuantities({});
+    if (newItems.length === 0) {
+      toast("Ingresa al menos una cantidad", { icon: '⚠️' });
+      return;
+    }
+    setCart(prevCart => [...prevCart, ...newItems]);
+    setQuantities({});
+    toast.success("Productos agregados a la boleta");
   };
 
-  const inputStyle = {
-    backgroundColor: 'transparent',
-    border: 'none',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.5)',
-    borderRadius: 0,
+  const removeFromCart = (itemId) => {
+    setCart(prevCart => prevCart.filter(item => item.id !== itemId));
+  };
+
+  const grandTotal = useMemo(() => {
+    return cart.reduce((acc, item) => acc + item.total, 0);
+  }, [cart]);
+
+  // --- 👇 2. FUNCIÓN PARA IMPRIMIR PDF ---
+  const handlePrintPDF = () => {
+    const doc = new jsPDF();
+
+    // --- ENCABEZADO ---
+    doc.setFontSize(22);
+    doc.setTextColor(40, 40, 40);
+    doc.text('UNITEC Topografía', 14, 20); // Título grande
+
+    doc.setFontSize(14);
+    doc.text('Boleta de Venta Electrónica', 14, 28); // Subtítulo
+
+    // --- DATOS EMPRESA ---
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text('RUC: 20XXXXXXXX', 14, 35);
+    doc.text('Dirección: Calle Falsa 123, Arequipa', 14, 40);
+    doc.text('Teléfono: +51 987 654 321', 14, 45);
+    doc.text('Email: info@unitec.com', 14, 50);
+
+    // --- DATOS CLIENTE Y FECHA ---
+    const fecha = new Date().toLocaleDateString('es-ES', {
+      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+
+    // Alineado a la derecha (aprox X=120 en adelante)
+    doc.text(`Fecha: ${fecha}`, 120, 35);
+    const clienteFinal = nombreCliente.trim() || 'Público General';
+    doc.text(`Cliente: ${clienteFinal}`, 120, 40); // Puedes cambiar esto si agregas un selector de cliente
+
+    // --- LÍNEA DIVISORIA ---
+    doc.setLineWidth(0.5);
+    doc.line(14, 55, 196, 55);
+
+    // --- TABLA DE PRODUCTOS ---
+    const tableColumn = ["Cant.", "Descripción", "P. Unit", "Importe"];
+    const tableRows = [];
+
+    cart.forEach(item => {
+      const ticketData = [
+        item.quantity,
+        item.name,
+        `S/ ${item.price.toFixed(2)}`,
+        `S/ ${item.total.toFixed(2)}`
+      ];
+      tableRows.push(ticketData);
+    });
+
+    autoTable(doc, {
+      head: [tableColumn],
+      body: tableRows,
+      startY: 60,
+      theme: 'grid', // Estilo de rejilla simple
+      headStyles: { fillColor: [33, 37, 41], textColor: 255, halign: 'center' }, // Cabecera oscura
+      columnStyles: {
+        0: { halign: 'center' }, // Cantidad centrada
+        2: { halign: 'right' },  // Precio a la derecha
+        3: { halign: 'right' }   // Importe a la derecha
+      },
+      styles: { fontSize: 10 }
+    });
+
+    // --- TOTAL A PAGAR ---
+    const finalY = doc.lastAutoTable.finalY + 10; // Posición Y después de la tabla
+
+    doc.setFontSize(14);
+    doc.setTextColor(0);
+    doc.setFont("helvetica", "bold");
+    doc.text(`TOTAL A PAGAR: S/ ${grandTotal.toFixed(2)}`, 140, finalY);
+
+    // --- PIE DE PÁGINA ---
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(150);
+    doc.text('Gracias por su preferencia.', 105, 280, null, null, 'center');
+
+    // Descargar
+    doc.save(`Boleta_UNITEC_${Date.now()}.pdf`);
+  };
+
+
+  // Estilos
+  const transparentInputStyle = {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
     color: 'white',
-    padding: '10px 0',
-
+    textAlign: 'center',
+    width: '80px'
   };
-
-  const labelStyle = {
-    color: 'rgba(255, 255, 255, 0.7)',
-    textTransform: 'uppercase',
-    fontSize: '0.8rem',
-    letterSpacing: '1px',
-    marginBottom: '5px'
-  };
-  const styles = {
-    input: {
-      backgroundColor: 'transparent',
-      border: 'none',
-      borderBottom: '1px solid rgba(255, 255, 255, 0.5)',
-      borderRadius: 0,
-      color: 'white',
-      width: '50%',
-      height: '30px',
-      color: 'black'
-    },
-    label: {
-      color: 'rgba(255, 255, 255, 0.7)',
-      textTransform: 'uppercase',
-      fontSize: '0.8rem',
-      letterSpacing: '1px',
-      marginBottom: '5px',
-    },
-    overlay: {
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    },
-    formColumn: {
-      backgroundColor: 'rgba(33, 37, 41, 0.50)',
-      backdropFilter: 'blur(10px)',
-    }
+   const transparentInputStyleCliente = {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    color: 'white',
+    textAlign: 'center',
+    width: '300px'
   };
 
   return (
-    <div className="container-fluid position-relative pt-4 py-5" style={{ zIndex: 1 }}>
+    <div className="container-fluid position-relative py-5" style={{ zIndex: 1 }}>
+
       <div className="d-flex justify-content-between align-items-center mb-4 text-white">
-        <h1 className="h2 fw-bold ps-3">
-          Boletas de Productos
-        </h1>
+        <h1 className="h2 fw-bold ps-3">Generación de Boleta</h1>
       </div>
-      <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
-        {/* 'row g-0' es el contenedor flexible. g-0 quita espacios entre columnas */}
-        <div className='row g-0'>
 
-          {/* 1. COLUMNA IZQUIERDA: FORMULARIO (50%) */}
-          {/* Nota: Le damos el color de fondo al contenedor de la columna */}
-          <div className="col-lg-6 p-4" style={{ backgroundColor: 'rgba(33, 37, 41, 0.30)' }}>
-            <table
-              className="table table-hover align-middle fs-5"
-              style={{
-                '--bs-table-bg': 'transparent',
-                '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.4)',
-                '--bs-table-border-color': 'rgba(255, 255, 255, 0.54)',
-                '--bs-table-color': 'white'
-              }}>
-              <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
-                <tr>
-                  <th className="text-white" >IMPRESIÓN</th>
-                  <th className="text-white" >B/N - CANTIDAD</th>
+      <div className="row g-4">
 
-                  <th className="text-white">PRECIO-COLOR</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ height: '35px' }}>
-                  <td>A4</td>
-                  <td>S/ 0.15<input className='ms-2 ps-2' style={styles.input} /></td>
-                  <td>S/ <input style={styles.input} /></td>
-                </tr>
-                <tr style={{ height: '35px' }}>
-                  <td>A3</td>
-                  <td>S/ 1.00<input className='ms-2 ps-2' style={styles.input} /></td>
-                  <td>S/ <input style={styles.input} /></td>
-                </tr>
-                <tr style={{ height: '35px' }}>
-                  <td>A2</td>
-                  <td>S/ 2.50<input className='ms-2 ps-2' style={styles.input} /></td>
-                  <td>S/ <input style={styles.input} /></td>
-                </tr>
-                <tr style={{ height: '35px' }}>
-                  <td>A1</td>
-                  <td>S/ 4.00<input className='ms-2 ps-2' style={styles.input} /></td>
-                  <td>S/ <input style={styles.input} /></td>
-                </tr>
-                <tr style={{ height: '35px' }}>
-                  <td>A0</td>
-                  <td>S/ 8.50<input className='ms-2 ps-2' style={styles.input} /></td>
-                  <td>S/ <input style={styles.input} /></td>
-                </tr>
-                <tr>
-                  <td>QUEMADO</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.50</td>
-                </tr>
-                <tr>
-                  <td>DISCO</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.50</td>
-                </tr>
+        {/* === LADO IZQUIERDO: CATÁLOGO (Sin cambios) === */}
+        <div className="col-lg-7">
+          <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(10px)', backgroundColor: 'rgba(20,20,20,0.6)' }}>
+            <div className="card-body p-4 overflow-auto" style={{ maxHeight: '75vh' }}>
+              {/* === NOMBRE DEL CLIENTE === */}
+              <div className="d-flex align-items-center mb-4">
+                <h5 className="text-unitec-accent fw-bold mb-2 me-2">
+                  <i className="bi bi-person me-2"></i>Cliente:  
+                </h5>
+                <input
+                  type="text"
+                  className="form-control form-control-sm shadow-none"
+                  placeholder="Nombre del cliente"
+                  value={nombreCliente}
+                  onChange={(e) => setNombreCliente(e.target.value)}
+                  style={transparentInputStyleCliente}
+                />
+              </div>
+              {/* TABLA 1: IMPRESIONES */}
+              <h5 className="text-unitec-accent fw-bold mb-3"><i className="bi bi-printer me-2"></i>Impresiones</h5>
+              <table className="table table-hover align-middle text-white mb-5" style={{ '--bs-table-bg': 'transparent' }}>
+                <thead style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                  <tr>
+                    <th className='text-white'>Formato</th>
+                    <th className="text-center text-white">Precio B/N</th>
+                    <th className="text-center text-white">Cant. B/N</th>
+                    <th className="text-center text-white">Precio Color</th>
+                    <th className="text-center text-white">Cant. Color</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dbImpressions.map(imp => (
+                    <tr key={imp.id}>
+                      <td className="fw-bold text-white">{imp.format}</td>
+                      <td className="text-center text-white">S/ {imp.priceBlackWhite.toFixed(2)}</td>
+                      <td className="text-center text-white">
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control form-control-sm shadow-none d-inline-block"
+                          style={transparentInputStyle}
+                          value={quantities[`imp_${imp.id}_bw`] || ''}
+                          onChange={(e) => handleQuantityChange(`imp_${imp.id}_bw`, e.target.value)}
+                          onWheel={(e) => e.target.blur()}
+                          placeholder="0"
+                        />
+                      </td>
+                      <td className="text-center text-white">S/ {imp.priceColor.toFixed(2)}</td>
+                      <td className="text-center text-white">
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control form-control-sm shadow-none d-inline-block"
+                          style={transparentInputStyle}
+                          value={quantities[`imp_${imp.id}_color`] || ''}
+                          onChange={(e) => handleQuantityChange(`imp_${imp.id}_color`, e.target.value)}
+                          onWheel={(e) => e.target.blur()}
+                          placeholder="0"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-                <tr>
-                  <td>SOBRE A4</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.00</td>
-                </tr>
-                <tr>
-                  <td>SOBRE A3</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.50</td>
-                </tr>
-                <tr>
-                  <td>FAIL</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>0.30</td>
-                </tr>
-                <tr>
-                  <td>MICA A4</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>0.50</td>
-                </tr>
-                <tr>
-                  <td>MICA A3</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.00</td>
-                </tr>
-                <tr>
-                  <td>LAPIZ</td>
-                  <td><input style={styles.input} /></td>
-                  <td className='text-center'>1.00</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+              {/* TABLA 2: PRODUCTOS */}
+              <h5 className="text-unitec-accent fw-bold mb-3"><i className="bi bi-box-seam me-2"></i>Productos</h5>
+              <table className="table table-hover align-middle text-white" style={{ '--bs-table-bg': 'transparent' }}>
+                <thead style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
+                  <tr>
+                    <th className='text-white'>Producto</th>
+                    <th className="text-center text-white">Precio Unit.</th>
+                    <th className="text-center text-white">Cantidad</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dbProducts.map(prod => (
+                    <tr key={prod.id}>
+                      <td className='text-white'>{prod.name}</td>
+                      <td className="text-center text-white">S/ {prod.price.toFixed(2)}</td>
+                      <td className="text-center text-white">
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control form-control-sm shadow-none d-inline-block"
+                          style={transparentInputStyle}
+                          value={quantities[`prod_${prod.id}`] || ''}
+                          onChange={(e) => handleQuantityChange(`prod_${prod.id}`, e.target.value)}
+                          onWheel={(e) => e.target.blur()}
+                          placeholder="0"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-          {/* 2. COLUMNA DERECHA: IMAGEN/BRANDING (50%) */}
-          {/* Esta columna es HERMANA de la anterior, no hija */}
-          <div
-            className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative"
-            style={{ backgroundColor: 'rgba(33, 37, 41, 0.20)' }}
-          >
-            <div className="position-relative text-center text-white p-4">
-              <h2 className="fw-bold display-5">ÚNETE A UNITEC</h2>
-              <p className="mt-3 lead">Accede a servicios de topografía de alta precisión y gestiona tus proyectos eficientemente.</p>
+              {/* BOTÓN AGREGAR */}
+              <div className="d-grid mt-4">
+                <button className="btn btn-outline-light py-3 fw-bold" onClick={handleAddToBoleta}>
+                  <i className="bi bi-arrow-right-circle me-2"></i>
+                  REGISTRAR PRODUCTOS (AGREGAR AL RESUMEN)
+                </button>
+              </div>
+
             </div>
           </div>
+        </div>
 
-        </div> {/* Fin del row */}
-      </div> {/* Fin del card */}
-      <div className="row shadow-lg border-0 bg-transparent" >
-        {/* Columna Izquierda: Formulario */}
-        <div className="col-lg-8 " >
-          <div className="card shadow-sm border-0" >
-            <div className="card-body p-4" >
-              <form onSubmit={handleSubmit}>
-                <table className="table " >
-                  {/* Encabezados */}
+        {/* === LADO DERECHO: PREVISUALIZACIÓN === */}
+        <div className="col-lg-5">
+          <div
+            className="card shadow-lg border-0 text-white h-100"
+             style={{ backdropFilter: 'blur(10px)', backgroundColor: 'rgba(20,20,20,0.6)' }}
+          >
+
+            {/* Header */}
+            <div className="card-header bg-transparent border-bottom border-secondary py-3">
+              <h4 className="fw-bold text-white m-0 text-center">
+                <i className="bi bi-receipt-cutoff me-2"></i>PREVISUALIZACIÓN
+              </h4>
+            </div>
+
+            <div className="card-body overflow-auto" style={{ maxHeight: '60vh' }}>
+
+              {cart.length === 0 ? (
+                <div className="text-center py-5 text-white-50">
+                  <i className="bi bi-basket display-1 mb-3 d-block opacity"></i>
+                  <p className=''>No hay productos registrados aún.</p>
+                </div>
+              ) : (
+                <table className="table table-sm table-borderless text-white table-white-transparent">
                   <thead>
-                    <tr className="text-uppercase" style={{ fontSize: '0.9rem' }}>
-                      <th scope="col">Productos</th>
-                      <th scope="col" className="text-center">Cantidad</th>
-                      <th scope="col" className="text-center">Blanco/Negro</th>
-                      <th scope="col" className="text-center">Color</th>
+                    <tr className="border-bottom border-secondary">
+                      <th className='ps-3'>Cant.</th>
+                      <th>Descripción</th>
+                      <th className="text-end">Importe</th>
+                      <th></th>
                     </tr>
                   </thead>
-                  {/* Cuerpo de la tabla (mapeo de productos) */}
                   <tbody>
-                    {productsConfig.map((product) => (
-                      <ProductRow
-                        key={product.id}
-                        product={product}
-                        quantities={quantities}
-                        handleChange={handleQuantityChange}
-                      />
+                    {cart.map((item) => (
+                      <tr key={item.id} className="border-bottom border-secondary">
+                        <td className="fw-bold ps-4">{item.quantity}</td>
+                        <td>
+                          {item.name}
+                          <div className="small text-white">PU: S/ {item.price.toFixed(2)}</div>
+                        </td>
+                        <td className="text-end fw-bold">S/ {item.total.toFixed(2)}</td>
+                        <td className="text-end">
+                          <button
+                            className="btn btn-link text-danger p-0 btn-sm"
+                            onClick={() => removeFromCart(item.id)}
+                            title="Quitar"
+                          >
+                            <i className="bi bi-x-circle-fill"></i>
+                          </button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
+              )}
 
-                <hr />
-
-                {/* Total */}
-                <div className="d-flex justify-content-between align-items-center mt-4">
-                  <h3 className="h5 mb-0 fw-bold">TOTAL DE LOS PRODUCTOS:</h3>
-                  <h3 className="h5 mb-0 fw-bold">
-                    {total.toFixed(2)} SOLES
-                  </h3>
-                </div>
-
-                {/* Botón de Registrar (Naranja Ladrillo) */}
-                <button
-                  type="submit"
-                  className="btn btn-unitec-cta btn-lg mt-4"
-                >
-                  Registrar Productos
-                </button>
-              </form>
             </div>
-          </div>
-        </div>
 
-        {/* Columna Derecha: Pre-visualización */}
-        <div className="col-lg-4">
-          <div className="card shadow-sm border-0">
-            <div className="card-body p-4">
-              <h5 className="fw-bold">Pre-visualización de Boleta</h5>
-              <div
-                className="border-dashed mt-3"
-                style={{
-                  border: '2px dashed #BDBDBA',
-                  borderRadius: '8px',
-                  height: '400px',
-                  padding: '1rem',
-                  backgroundColor: '#f8f9fa'
-                }}
-              >
-                {/* Aquí puedes mapear 'quantities' para mostrar un resumen */}
-                <p className="text-muted">
-                  {total > 0 ? 'Generando vista previa...' : 'El resumen del pedido aparecerá aquí.'}
-                </p>
+            {/* Footer con Botones */}
+            <div className="card-footer bg-transparent border-top border-secondary p-4">
+              <div className="d-flex justify-content-between align-items-center mb-4">
+                <h4 className="fw-bold text-white m-0">TOTAL A PAGAR:</h4>
+                <h3 className="fw-bold text-unitec-accent m-0">S/ {grandTotal.toFixed(2)}</h3>
+              </div>
+
+              <div className="d-grid gap-2">
+                <button className="btn btn-unitec-cta btn-lg fw-bold shadow">
+                  <i className="bi bi-check-circle-fill me-2"></i> CONFIRMAR VENTA
+                </button>
+
+                {/* 👇 3. BOTÓN DE IMPRIMIR AÑADIDO AQUÍ */}
+                <button
+                  className="btn btn-secondary fw-bold"
+                  onClick={handlePrintPDF}
+                  disabled={cart.length === 0} // Deshabilitado si el carrito está vacío
+                >
+                  <i className="bi bi-printer-fill me-2"></i> IMPRIMIR BOLETA (PDF)
+                </button>
+
+                <button
+                  className="btn btn-outline-light"
+                  onClick={() => {
+                    setCart([]);
+                    setNombreCliente('');
+                  }}
+                  disabled={cart.length === 0}
+                >
+                  Limpiar Todo
+                </button>
               </div>
             </div>
+
           </div>
         </div>
+
       </div>
     </div>
   );
