@@ -38,8 +38,11 @@ public class SecurityConfig {
                             "/api/*/swagger-ui.html"
                     ).permitAll();
                     authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
-
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll();
+                    authz.pathMatchers(org.springframework.http.HttpMethod.POST, "/api/users/register").permitAll();
+                    authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/users/**").hasAnyRole("USER", "ADMIN", "BOSS");
+                    authz.pathMatchers(org.springframework.http.HttpMethod.PATCH, "/api/users/profile/**").hasAnyRole("USER", "ADMIN", "BOSS");
+
                     authz.pathMatchers("/api/products/**").hasAnyRole("ADMIN", "BOSS");
 
                     authz.pathMatchers("/api/users/**").hasAnyRole("ADMIN", "BOSS");

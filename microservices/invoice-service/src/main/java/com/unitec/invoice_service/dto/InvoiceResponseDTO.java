@@ -10,7 +10,6 @@ import java.util.List;
 @NoArgsConstructor
 public class InvoiceResponseDTO {
     private Long id;
-    private Long clientId;
     private String clientName;
     private String clientDni;
     private LocalDateTime createdAt;

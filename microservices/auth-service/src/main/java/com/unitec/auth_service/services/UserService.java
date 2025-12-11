@@ -12,7 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
+import com.unitec.auth_service.security.CustomUserDetails;//AGFREGADO ULTIMO
 
 import java.util.*;
 
@@ -53,7 +53,7 @@ public class UserService implements UserDetailsService {
                 authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
             }
 
-            org.springframework.security.core.userdetails.User userDetails =
+            /*org.springframework.security.core.userdetails.User userDetails =
                     new org.springframework.security.core.userdetails.User(
                             user.getEmail(),
                             user.getPassword(),
@@ -65,6 +65,19 @@ public class UserService implements UserDetailsService {
                     );
 
             logger.info("Se realizo el login con exito: {} con rol: {}", user.getEmail(), user.getRole());
+            return userDetails;*/
+            CustomUserDetails userDetails = new CustomUserDetails(//CAMBIOO
+                    user.getEmail(),
+                    user.getPassword(),
+                    user.getEnabled(),
+                    true,
+                    true,
+                    true,
+                    authorities,
+                    user.getId()
+            );
+
+            logger.info("Se realizo el login con exito: {} (ID: {})", user.getEmail(), user.getId());
             return userDetails;
 
         } catch (Exception e) {

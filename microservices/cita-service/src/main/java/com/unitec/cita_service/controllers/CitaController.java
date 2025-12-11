@@ -37,6 +37,11 @@ public class CitaController {
     public ResponseEntity<List<Cita>> getCitasByClient(@PathVariable Long clientId) {
         return ResponseEntity.ok(citaService.getCitasByClientId(clientId));
     }
+    @Operation( summary = "Obtener las citas en base al email del cliente")
+    @GetMapping("/client/{email}")
+    public ResponseEntity<List<Cita>> getCitasByEmail(@PathVariable String email) {
+        return ResponseEntity.ok(citaService.getCitasByClientEmail(email));
+    }
 
     @Operation( summary = "Actualiza la cita para que el cliente acceda su codig ode pago en yape")
     @PutMapping("/client/pay/{id}")

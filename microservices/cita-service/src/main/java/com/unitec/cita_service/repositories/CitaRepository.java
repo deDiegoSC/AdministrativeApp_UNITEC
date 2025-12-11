@@ -29,5 +29,5 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     long countByStatus(ECitaStatus status);
     long countByStatusIn(List<ECitaStatus> statuses);
-
+    List<Cita> findByClientEmail(String clientEmail);
 }

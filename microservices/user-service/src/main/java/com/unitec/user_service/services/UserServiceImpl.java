@@ -1,8 +1,6 @@
 package com.unitec.user_service.services;
 
-import com.unitec.user_service.dto.UserDTO;
-import com.unitec.user_service.dto.UserResponseDTO;
-import com.unitec.user_service.dto.UserUpdateDTO;
+import com.unitec.user_service.dto.*;
 import com.unitec.user_service.entities.ERole;
 import com.unitec.user_service.entities.User;
 import com.unitec.user_service.repositories.UserRepository;
@@ -33,6 +31,7 @@ public class UserServiceImpl implements UserService {
                 .toList();
     }
 
+
     @Override
     @Transactional(readOnly = true)
     public UserResponseDTO findById(Long id) {
@@ -40,7 +39,33 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
         return convertToResponseDTO(user);
     }
+    @Override
+    @Transactional
+    public UserProfileResponseDTO register(UserDTO userDTO) {
+        // 1. Validaciones (Igual que en save)
+        if (userRepository.findByEmail(userDTO.getEmail()).isPresent()) {
+            throw new IllegalStateException("El email ya está registrado");
+        }
+        if (userRepository.findByDni(userDTO.getDni()).isPresent()) {
+            throw new IllegalStateException("El DNI ya está registrado");
+        }
 
+        // 2. Construir usuario FORZANDO ROL USER y ENABLED TRUE
+        User user = User.builder()
+                .name(userDTO.getName())
+                .dni(userDTO.getDni())
+                .email(userDTO.getEmail())
+                .password(passwordEncoder.encode(userDTO.getPassword()))
+                .phone(userDTO.getPhone())
+                .role(ERole.USER) // <--- SEGURIDAD: Siempre será USER
+                .enabled(true)
+                .build();
+
+        User savedUser = userRepository.save(user);
+
+        // 3. Devolver DTO limpio (Sin password, sin enabled)
+        return convertToProfileResponseDTO(savedUser);
+    }
     @Override
     @Transactional
     public UserResponseDTO save(UserDTO userDTO) {
@@ -172,5 +197,66 @@ public class UserServiceImpl implements UserService {
         return userRepository.countByEnabledStatus(true);
     }
 
+    @Override
+    @Transactional
+    public UserResponseDTO updateProfile(Long id, UserProfileUpdateDTO profileDTO) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
+
+        // 1. Lógica de cambio de contraseña (Prioritaria)
+        if (profileDTO.getNewPassword() != null && !profileDTO.getNewPassword().isBlank()) {
+            // Validar que envió la contraseña actual
+            if (profileDTO.getCurrentPassword() == null || profileDTO.getCurrentPassword().isBlank()) {
+                throw new IllegalArgumentException("Para cambiar la contraseña, debe ingresar su contraseña actual");
+            }
+
+            // Validar que la contraseña actual coincida con la de la BD
+            if (!passwordEncoder.matches(profileDTO.getCurrentPassword(), user.getPassword())) {
+                throw new IllegalArgumentException("La contraseña actual es incorrecta");
+            }
+
+            // Si todo está bien, encriptamos y guardamos la nueva
+            user.setPassword(passwordEncoder.encode(profileDTO.getNewPassword()));
+        }
+
+        // 2. Actualizar otros datos (Nombre, Email, Teléfono)
+        if (profileDTO.getName() != null) {
+            user.setName(profileDTO.getName());
+        }
+
+        if (profileDTO.getPhone() != null) {
+            user.setPhone(profileDTO.getPhone());
+        }
+
+        if (profileDTO.getEmail() != null && !profileDTO.getEmail().equals(user.getEmail())) {
+            Optional<User> existingEmail = userRepository.findByEmail(profileDTO.getEmail());
+            if (existingEmail.isPresent()) {
+                throw new IllegalStateException("El email ya está registrado por otro usuario");
+            }
+            user.setEmail(profileDTO.getEmail());
+        }
+
+        User updatedUser = userRepository.save(user);
+        return convertToResponseDTO(updatedUser);
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public UserProfileResponseDTO getUserProfileById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
+        return convertToProfileResponseDTO(user);
+    }
+    private UserProfileResponseDTO convertToProfileResponseDTO(User user) {
+        return UserProfileResponseDTO.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .dni(user.getDni())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .role(user.getRole())
+                .dateC(user.getDateC())
+                // NO mapeamos password ni enabled
+                .build();
+    }
 
 }

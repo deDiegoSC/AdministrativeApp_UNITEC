@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+
 import java.util.List;
 import java.util.Map;
 
@@ -339,5 +340,88 @@ public class OrderRequestController {
     @GetMapping("/count/pending")
     public ResponseEntity<Long> getActiveOrdersCount() {
         return ResponseEntity.ok(orderRequestService.getCountOfActiveOrders());
+    }
+
+    @Operation(
+            summary = "Actualizar código de pago",
+            description = "Permite editar el código de pago de una solicitud existente, siempre que no esté completada o rechazada."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Código de pago actualizado exitosamente",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    name = "Código actualizado",
+                                    value = "{\"id\": 1, \"paymentCode\": \"99999\", \"status\": \"IN_REVIEW\"}"
+                            )
+                    )
+            ),
+            @ApiResponse(responseCode = "400", description = "Formato de código inválido o estado del pedido no permite edición"),
+            @ApiResponse(responseCode = "404", description = "Solicitud no encontrada")
+    })
+    @PatchMapping("/{id}/updateCode")
+    public ResponseEntity<OrderRequest> updatePaymentCode(
+            @Parameter(description = "ID de la solicitud", required = true, example = "1")
+            @PathVariable Long id,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Nuevo código de pago (JSON)",
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(value = "{\"paymentCode\": \"54321\"}")
+                    )
+            )
+            @RequestBody Map<String, String> body
+    ) {
+        String newCode = body.get("paymentCode");
+        return ResponseEntity.ok(orderRequestService.updatePaymentCode(id, newCode));
+    }
+    @Operation(
+            summary = "Editar solicitud de pedido",
+            description = "Actualiza los datos de contacto, ubicación y código de pago de una solicitud existente. No se permite editar si la solicitud está completada o rechazada."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Solicitud actualizada exitosamente",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = OrderRequest.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos o estado del pedido no permite edición"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Solicitud no encontrada"
+            ),
+            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+    })
+    @PutMapping("/{id}")
+    public ResponseEntity<OrderRequest> updateOrderRequest(
+            @Parameter(
+                    name = "id",
+                    description = "ID de la solicitud a editar",
+                    required = true,
+                    example = "1"
+            )
+            @PathVariable Long id,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "Nuevos datos para la solicitud",
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = OrderRequestDTO.class)
+                    )
+            )
+            @Valid @RequestBody OrderRequestDTO dto
+    ) {
+        return ResponseEntity.ok(orderRequestService.updateOrderRequest(id, dto));
     }
 }

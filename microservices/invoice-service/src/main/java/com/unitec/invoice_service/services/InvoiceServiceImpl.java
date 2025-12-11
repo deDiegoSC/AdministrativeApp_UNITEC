@@ -25,7 +25,6 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Transactional
     public InvoiceResponseDTO create(InvoiceRequestDTO request) {
         Invoice invoice = Invoice.builder()
-                .clientId(request.getClientId())
                 .clientName(request.getClientName())
                 .clientDni(request.getClientDni())
                 .build();
@@ -158,7 +157,6 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         return InvoiceResponseDTO.builder()
                 .id(invoice.getId())
-                .clientId(invoice.getClientId())
                 .clientName(invoice.getClientName())
                 .clientDni(invoice.getClientDni())
                 .createdAt(invoice.getCreatedAt())

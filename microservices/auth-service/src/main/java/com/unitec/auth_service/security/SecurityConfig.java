@@ -163,7 +163,10 @@ public class SecurityConfig {
         return context -> {
             if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
                 Authentication principal = context.getPrincipal();
-
+                if (principal.getPrincipal() instanceof CustomUserDetails) {//AGREGADO
+                    CustomUserDetails user = (CustomUserDetails) principal.getPrincipal();
+                    context.getClaims().claim("userId", user.getId());
+                }//AGREGADP TODO
                 context.getClaims().claim("roles",
                         principal.getAuthorities().stream()
                                 .map(GrantedAuthority::getAuthority)
