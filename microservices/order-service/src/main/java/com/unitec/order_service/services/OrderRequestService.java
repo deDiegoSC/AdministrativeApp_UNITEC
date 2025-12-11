@@ -10,7 +10,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.regex.Pattern;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -28,6 +28,23 @@ public class OrderRequestService {
         return orderRequestRepository.findAll().stream()
                 .map(this::convertToResponseDTO)
                 .toList();
+    }
+    @Transactional
+    public OrderRequest updatePaymentCode(Long id, String newPaymentCode) {
+        OrderRequest orderRequest = findOrderRequestById(id);
+
+        // 1. Validar que el pedido no esté en un estado final
+        if (orderRequest.getStatus() == EOrderStatus.COMPLETED || orderRequest.getStatus() == EOrderStatus.REFUSED) {
+            throw new IllegalStateException("No se puede editar el código de pago de un pedido finalizado o rechazado.");
+        }
+
+        // 2. Validar formato (Misma validación que en el DTO: 2 a 5 dígitos)
+        if (newPaymentCode == null || !Pattern.matches("^[0-9]{2,5}$", newPaymentCode)) {
+            throw new IllegalArgumentException("El código de pago debe contener entre 2 y 5 dígitos numéricos.");
+        }
+
+        orderRequest.setPaymentCode(newPaymentCode);
+        return orderRequestRepository.save(orderRequest);
     }
 
     public OrderRequestResponseDTO getOrderRequestById(Long id) {
@@ -156,5 +173,31 @@ public class OrderRequestService {
                 EOrderStatus.PAID
         );
         return orderRequestRepository.countByStatusIn(activeStatuses);
+    }
+    @Transactional
+    public OrderRequest updateOrderRequest(Long id, OrderRequestDTO dto) {
+        OrderRequest orderRequest = findOrderRequestById(id);
+
+        // 1. Validar que el pedido no esté en un estado final
+        // Generalmente solo deberíamos permitir editar si está EN REVISIÓN.
+        // Si ya está PAGADO, depende de tu lógica de negocio (a veces ya salió el envío),
+        // pero por seguridad bloquearemos ediciones en estados finales.
+        if (orderRequest.getStatus() == EOrderStatus.COMPLETED || orderRequest.getStatus() == EOrderStatus.REFUSED) {
+            throw new IllegalStateException("No se puede editar un pedido que ya ha sido finalizado o rechazado.");
+        }
+
+        // 2. Actualizar campos permitidos
+        // Nota: Generalmente no se permite cambiar el clientId o idOrder en una edición simple
+        // porque cambiaría el precio o el dueño, pero actualizamos los datos de contacto/entrega.
+
+        orderRequest.setDirection(dto.getDirection());
+        orderRequest.setOwnerName(dto.getOwnerName());
+        orderRequest.setUbication(dto.getUbication());
+        orderRequest.setPaymentCode(dto.getPaymentCode());
+
+        // Si quisieras permitir cambiar el tipo de servicio (Order), descomenta la siguiente línea:
+        // orderRequest.setIdOrder(dto.getIdOrder());
+
+        return orderRequestRepository.save(orderRequest);
     }
 }

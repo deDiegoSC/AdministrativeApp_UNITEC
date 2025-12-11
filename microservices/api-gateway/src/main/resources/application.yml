@@ -67,11 +67,6 @@ spring:
             - Path=/api/products/**
           filters:
             - StripPrefix=2
-            - name: CircuitBreaker
-              args:
-                name: products
-                statusCodes: 500
-                fallbackUri: forward:/api/items/5
 
         # ========== INVOICE SERVICE ==========
         - id: invoice-service
@@ -94,6 +89,14 @@ spring:
           uri: lb://order-service
           predicates:
             - Path=/api/orders/**
+          filters:
+            - StripPrefix=2
+
+        # ========== SALES SERVICE ==========
+        - id: sales-service
+          uri: lb://sales-service
+          predicates:
+            - Path=/api/sales/**
           filters:
             - StripPrefix=2
 

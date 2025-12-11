@@ -2,6 +2,7 @@ package com.unitec.user_service.controllers;
 
 
 import com.unitec.user_service.dto.UserDTO;
+import com.unitec.user_service.dto.UserProfileUpdateDTO;
 import com.unitec.user_service.dto.UserResponseDTO;
 import com.unitec.user_service.dto.UserUpdateDTO;
 import com.unitec.user_service.entities.ERole;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 import java.util.List;
-
+import com.unitec.user_service.dto.UserProfileResponseDTO;
 @RestController
 @Tag(name = "Usuarios", description = "Controlador para gestión de usuarios")
 public class UserController {
@@ -28,6 +29,15 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Operation(summary = "Registro público de nuevos usuarios (Siempre crea rol USER)")
+    @PostMapping("/register")
+    public ResponseEntity<UserProfileResponseDTO> register(@Valid @RequestBody UserDTO userDTO) {
+        logger.info("Registrando nuevo usuario público: {}", userDTO.getEmail());
+        // Llamamos al método seguro
+        UserProfileResponseDTO createdUser = userService.register(userDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+    }
 
     @Operation( summary = "Sirve para crear users nuevos")
     @PostMapping
@@ -117,4 +127,23 @@ public class UserController {
         return ResponseEntity.ok(userService.getActiveUsersCount());
     }
 
+    @Operation(summary = "Obtener datos del perfil (Vista limpia para usuario)")
+    @GetMapping("/profile/{id}")
+    public ResponseEntity<UserProfileResponseDTO> getProfile(@PathVariable Long id) {
+        logger.info("Solicitud de ver perfil propio: {}", id);
+        // Usamos el nuevo método del servicio
+        UserProfileResponseDTO userProfile = userService.getUserProfileById(id);
+        return ResponseEntity.ok(userProfile);
+    }
+
+    @Operation(summary = "El usuario actualiza su propio perfil (Nombre, Email, Teléfono, Contraseña)")
+    @PatchMapping("/profile/{id}")
+    public ResponseEntity<UserResponseDTO> updateProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody UserProfileUpdateDTO profileDTO) {
+
+        logger.info("Actualizando perfil del usuario: {}", id);
+        UserResponseDTO updatedUser = userService.updateProfile(id, profileDTO);
+        return ResponseEntity.ok(updatedUser);
+    }
 }
