@@ -219,8 +219,8 @@ export default function ProductosPage() {
   };
   const tableStyle = {
     '--bs-table-bg': 'transparent',
-    '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.1)',
-    '--bs-table-border-color': 'rgba(255, 255, 255, 0.3)',
+    '--bs-table-hover-bg': 'rgba(255, 255, 255, 0.81)',
+    '--bs-table-border-color': 'rgba(255, 255, 255, 0.73)',
     '--bs-table-color': 'white'
   };
 
@@ -262,7 +262,7 @@ export default function ProductosPage() {
         </div>
 
         {/* Contenedor de Tablas */}
-        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(5px)' }}>
+        <div className="card shadow-lg border-0 bg-transparent" style={{ backdropFilter: 'blur(10px)' }}>
           <div className="card-body">
 
             {/* === TABLA PRODUCTOS === */}
@@ -270,20 +270,20 @@ export default function ProductosPage() {
               <table className="table table-hover align-middle fs-5" style={tableStyle}>
                 <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                   <tr>
-                    <th className="text-white fw-bold">ID</th>
+                    <th className="text-white fw-bold ps-3">ID</th>
                     <th className="text-white fw-bold">Nombre</th>
                     <th className="text-white">Descripción</th>
                     <th className="text-white">Precio</th>
                     <th className="text-white">Stock</th>
                     <th className="text-white">Fecha</th>
                     <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
-                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
+                    <th className="text-center text-white fw-bold pe-3" style={{ width: '70px' }}>Eliminar</th>
                   </tr>
                 </thead>
-                <tbody className='fw-light'>
+                <tbody className='fw-light fs-6'>
                   {products.map((p) => (
                     <tr key={p.id}>
-                      <td className="fw-bold">{p.id}</td>
+                      <td className="fw-bold ps-3">{p.id}</td>
                       <td>{p.name}</td>
                       <td>{p.description}</td>
                       <td>S/ {p.price.toFixed(2)}</td>
@@ -292,7 +292,7 @@ export default function ProductosPage() {
                       <td className="text-center">
                         <button className="btn btn-outline-light btn-sm" onClick={() => handleProductEdit(p.id)}><i className="bi bi-pencil-square"></i></button>
                       </td>
-                      <td className="text-center">
+                      <td className="text-center ">
                         <button className="btn btn-outline-danger btn-sm" onClick={() => handleProductDelete(p.id)}><i className="bi bi-trash"></i></button>
                       </td>
                     </tr>
@@ -306,7 +306,7 @@ export default function ProductosPage() {
               <table className="table table-hover align-middle fs-5" style={tableStyle}>
                 <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                   <tr>
-                    <th className="text-white fw-bold">ID</th>
+                    <th className="text-white fw-bold ps-3">ID</th>
                     <th className="text-white fw-bold">Formato</th>
                     <th className="text-white">Cantidad</th>
                     <th className="text-white">Precio B/N</th>
@@ -314,13 +314,13 @@ export default function ProductosPage() {
                     <th className="text-white">Fecha Crea</th>
                     <th className="text-white text-center">Estado</th>
                     <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Editar</th>
-                    <th className="text-center text-white fw-bold" style={{ width: '70px' }}>Eliminar</th>
+                    <th className="text-center text-white fw-bold pe-3" style={{ width: '70px' }}>Eliminar</th>
                   </tr>
                 </thead>
                 <tbody className='fw-light'>
                   {impressions.map((imp) => (
                     <tr key={imp.id}>
-                      <td className="fw-bold">{imp.id}</td>
+                      <td className="fw-bold ps-3">{imp.id}</td>
                       <td>{imp.format}</td>
                       <td>{imp.quantity}</td>
                       <td>S/ {imp.priceBlackWhite?.toFixed(2)}</td>

@@ -3,6 +3,7 @@ import api from '../api/axiosConfig';
 const USERS_URL = '/api/users/role/USER';
 const EDITUSER_URL = '/api/users'
 const EMPLOYEE_URL = '/api/users/employees';
+const USERS_EMAIL_URL = '/api/users/email';
 
 export const getAllUsers = async () => {
   const response = await api.get(USERS_URL);
@@ -29,5 +30,9 @@ export const getAllEmployee = async () => {
 }
 export const getUserId = async (id) => {
   const response = await api.get(`${EDITUSER_URL}/${id}`);
+  return response.data;
+};
+export const getUserEmail = async (email) => {
+  const response = await api.get(`${USERS_EMAIL_URL}/${email}`);
   return response.data;
 };

@@ -187,7 +187,7 @@ export default function EmpleadosPage() {
               }}>
               <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                 <tr>
-                  <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
+                  <th className="text-white fw-bold fs-5 ps-3" style={{ width: '50px' }}>ID</th>
                   <th className="text-white ">Nombre</th>
                   <th className="text-white">DNI/RUC</th>
                   <th className="text-white">Email</th>
@@ -196,13 +196,13 @@ export default function EmpleadosPage() {
                   <th className="text-white">ROL</th>
                   <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
+                  <th className="text-center text-white fw-bold pe-3" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
               </thead>
-              <tbody className='fw-light fs-5'>
+              <tbody className='fw-light fs-6'>
                 {empleados.map((empleado) => (
                   <tr key={empleado.id}>
-                    <td className="fw-bold">{empleado.id}</td>
+                    <td className="fw-bold text-center">{empleado.id}</td>
                     <td>{empleado.name}</td>
                     <td>{empleado.dni}</td>
                     <td>{empleado.email}</td>

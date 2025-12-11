@@ -315,7 +315,7 @@ export default function PedidosPage() {
         <div className="col-lg-5">
           <div
             className="card shadow-lg border-0 text-white h-100"
-            style={{ backgroundColor: 'rgba(255, 255, 255, 0.56)', color: '#33333340' }}
+             style={{ backdropFilter: 'blur(10px)', backgroundColor: 'rgba(20,20,20,0.6)' }}
           >
 
             {/* Header */}
@@ -329,14 +329,14 @@ export default function PedidosPage() {
 
               {cart.length === 0 ? (
                 <div className="text-center py-5 text-white-50">
-                  <i className="bi bi-basket display-1 mb-3 d-block opacity-25"></i>
-                  <p>No hay productos registrados aún.</p>
+                  <i className="bi bi-basket display-1 mb-3 d-block opacity"></i>
+                  <p className=''>No hay productos registrados aún.</p>
                 </div>
               ) : (
-                <table className="table table-sm table-borderless text-white ">
+                <table className="table table-sm table-borderless text-white table-white-transparent">
                   <thead>
                     <tr className="border-bottom border-secondary">
-                      <th>Cant.</th>
+                      <th className='ps-3'>Cant.</th>
                       <th>Descripción</th>
                       <th className="text-end">Importe</th>
                       <th></th>
@@ -345,10 +345,10 @@ export default function PedidosPage() {
                   <tbody>
                     {cart.map((item) => (
                       <tr key={item.id} className="border-bottom border-secondary">
-                        <td className="fw-bold">{item.quantity}</td>
+                        <td className="fw-bold ps-4">{item.quantity}</td>
                         <td>
                           {item.name}
-                          <div className="small text-white-50">PU: S/ {item.price.toFixed(2)}</div>
+                          <div className="small text-white">PU: S/ {item.price.toFixed(2)}</div>
                         </td>
                         <td className="text-end fw-bold">S/ {item.total.toFixed(2)}</td>
                         <td className="text-end">

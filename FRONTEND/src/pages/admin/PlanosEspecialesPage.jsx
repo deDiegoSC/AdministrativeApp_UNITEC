@@ -186,18 +186,18 @@ export default function PlanosEspecialesPage() {
                             }}>
                             <thead style={{ backgroundColor: 'rgba(255, 255, 255, 0.5)' }}>
                                 <tr>
-                                    <th className="text-white fw-bold fs-4" style={{ width: '40px' }}>ID</th>
+                                    <th className="text-white fw-bold fs-5 ps-4 text-center" style={{ width: '40px' }}>ID</th>
                                     <th scope="col" className="text-white text-center" >Nombre del Plano</th>
                                     <th scope="col" className="text-white text-center">Precio (S/)</th>
                                     <th scope="col" className="text-white text-center ">Tiempo (Días)</th>
                                     <th scope="col" className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                                    <th scope="col" className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
+                                    <th scope="col" className="text-center text-white fw-bold pe-4" style={{ width: '60px' }}>Eliminar</th>
                                 </tr>
                             </thead>
-                            <tbody className='fw-light fs-5'>
+                            <tbody className='fw-light fs-6'>
                                 {planos.map((plano) => (
                                     <tr key={plano.id}>
-                                        <td className="fw-bold">{plano.id}</td>
+                                        <td className="fw-bold ps-4 text-center">{plano.id}</td>
                                         <td className='text-center'>{plano.name}</td>
                                         <td className='text-center'>S/ {plano.price.toFixed(2)}</td>
                                         <td className='text-center'>{plano.duration} {plano.duration === 1 ? 'día' : 'días'}</td>

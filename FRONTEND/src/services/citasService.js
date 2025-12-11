@@ -1,7 +1,8 @@
 import api from '../api/axiosConfig';
+
 const CITA_ALL_URL = 'api/citas/employee/all'; 
 const CITA_URL = 'api/citas/client';
-const BASE_CITA_URL = '/api/citas';   
+const BASE_CITA_URL = 'api/citas/employee/update';   
 
 export const getAllCitas = async () => {
   const response = await api.get(CITA_ALL_URL);
@@ -21,5 +22,10 @@ export const updateCita = async (id, citasData) => {
 // Eliminar Cita (Añadido)
 export const deleteCita = async (id) => {
   await api.delete(`${BASE_CITA_URL}/${id}`);
+  return response.data;
+};
+
+export const updateCitasStatus = async (id, ordersStatus) => {
+  const response = await api.put(`${ORDERS_STATUS_URL}/${id}`, ordersStatus);
   return response.data;
 };

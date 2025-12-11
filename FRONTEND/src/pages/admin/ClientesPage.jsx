@@ -198,7 +198,7 @@ export default function ClientesPage() {
             >
               <thead style={{ backgroundColor: 'rgba(238, 137, 74, 0.68)' }}>
                 <tr>
-                  <th className="text-white fw-bold fs-4" style={{ width: '50px' }}>ID</th>
+                  <th className="text-white fw-bold fs-5 ps-3" style={{ width: '50px' }}>ID</th>
                   <th className="text-white ">Nombre</th>
                   <th className="text-white">DNI/RUC</th>
                   <th className="text-white">Email</th>
@@ -207,14 +207,14 @@ export default function ClientesPage() {
                   <th className="text-white ">ROL</th>
                   <th className="text-white text-center">Fecha de Creacion</th>
                   <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Editar</th>
-                  <th className="text-center text-white fw-bold" style={{ width: '60px' }}>Eliminar</th>
+                  <th className="text-center text-white fw-bold pe-3" style={{ width: '60px' }}>Eliminar</th>
                 </tr>
               </thead>
-              <tbody className='fw-light fs-5'>
+              <tbody className='fw-light fs-6'>
 
                 {clientes.map((cliente) => (
                   <tr key={cliente.id}>
-                    <td className="fw-bold">{cliente.id}</td>
+                    <td className="fw-bold ps-3">{cliente.id}</td>
                     <td>{cliente.name}</td>
                     <td>{cliente.dni}</td>
                     <td>{cliente.email}</td>
