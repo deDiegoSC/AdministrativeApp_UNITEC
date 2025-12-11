@@ -11,44 +11,38 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
-import java.util.HashMap;
-import java.util.Map;
 
 @Configuration
+@EnableTransactionManagement
 @EnableJpaRepositories(
-        basePackages = "com.unitec.sales_service.repositories.orders", // ✅ OrderRequestRepository
+        basePackages = "com.unitec.sales_service.repositories.orders", // Carpeta especifica
         entityManagerFactoryRef = "ordersEntityManagerFactory",
         transactionManagerRef = "ordersTransactionManager"
 )
-public class OrdersDataSourceConfig {
+public class OrdersDbConfig {
 
     @Bean(name = "ordersDataSource")
     @ConfigurationProperties(prefix = "spring.datasource.orders")
-    public DataSource ordersDataSource() {
+    public DataSource dataSource() {
         return DataSourceBuilder.create().build();
     }
 
     @Bean(name = "ordersEntityManagerFactory")
-    public LocalContainerEntityManagerFactoryBean ordersEntityManagerFactory(
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory(
             EntityManagerFactoryBuilder builder,
             @Qualifier("ordersDataSource") DataSource dataSource) {
-
-        Map<String, Object> properties = new HashMap<>();
-        properties.put("hibernate.hbm2ddl.auto", "none"); // ✅ IMPORTANTE: Solo lectura
-        properties.put("hibernate.dialect", "org.hibernate.dialect.MySQLDialect");
-
         return builder
                 .dataSource(dataSource)
-                .packages("com.unitec.sales_service.entities.external") // ✅ OrderRequest.java
+                .packages("com.unitec.sales_service.entities") // Puede compartir carpeta de entidades
                 .persistenceUnit("orders")
-                .properties(properties)
                 .build();
     }
 
     @Bean(name = "ordersTransactionManager")
-    public PlatformTransactionManager ordersTransactionManager(
+    public PlatformTransactionManager transactionManager(
             @Qualifier("ordersEntityManagerFactory") EntityManagerFactory entityManagerFactory) {
         return new JpaTransactionManager(entityManagerFactory);
     }
