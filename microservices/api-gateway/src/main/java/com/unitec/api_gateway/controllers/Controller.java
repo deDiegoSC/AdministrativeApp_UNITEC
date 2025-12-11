@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -22,6 +21,9 @@ public class Controller {
 
         if (jwt != null) {
             response.put("token", jwt.getTokenValue());
+            // --- AGREGAR ESTO ---
+            response.put("userId", jwt.getClaim("userId")); // Ojo: debe llamarse igual que en Auth-Service
+            // --------------------
             response.put("email", jwt.getClaimAsString("email"));
             response.put("roles", jwt.getClaimAsStringList("roles"));
         }
@@ -36,6 +38,9 @@ public class Controller {
         }
 
         Map<String, Object> userInfo = new HashMap<>();
+        // --- AGREGAR ESTO ---
+        userInfo.put("userId", jwt.getClaim("userId"));
+        // --------------------
         userInfo.put("email", jwt.getClaimAsString("email"));
         userInfo.put("roles", jwt.getClaimAsStringList("roles"));
         userInfo.put("sub", jwt.getSubject());

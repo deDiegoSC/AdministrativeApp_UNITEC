@@ -18,6 +18,7 @@ public class LoginResponse {
     @Builder.Default
     private String type = "Bearer";
 
+    private Long id;
     private String email;
     private List<String> roles;
     private Long expiresIn;

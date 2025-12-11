@@ -116,6 +116,9 @@ public class CitaService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Cita no encontrada con id: " + id));
     }
+    public List<Cita> getCitasByClientEmail(String email) {
+        return citaRepository.findByClientEmail(email);
+    }
 
     private void validateDateRange(LocalDateTime startDate, LocalDateTime endDate) {
         if (startDate.isAfter(endDate) || startDate.isEqual(endDate)) {
