@@ -1,9 +1,6 @@
 package com.unitec.cita_service.services;
 
-import com.unitec.cita_service.dto.CitaStatusCountDTO;
-import com.unitec.cita_service.dto.ClientCitaRequest;
-import com.unitec.cita_service.dto.ClientPaymentRequest;
-import com.unitec.cita_service.dto.EmployeeCitaUpdateRequest;
+import com.unitec.cita_service.dto.*;
 import com.unitec.cita_service.entities.Cita;
 import com.unitec.cita_service.entities.ECitaStatus;
 import com.unitec.cita_service.repositories.CitaRepository;
@@ -165,4 +162,41 @@ public class CitaService {
         return citaRepository.countByStatusIn(activeStatuses);
     }
 
+    @Transactional
+    public Cita updateCitaDetails(Long id, ClientCitaUpdateRequest request) {
+        Cita cita = findCitaById(id);
+
+        if (cita.getStatus() != ECitaStatus.IN_REVIEW) {
+            throw new IllegalStateException("Solo se pueden editar citas 'IN_REVIEW'.");
+        }
+
+        // LÓGICA DE ACTUALIZACIÓN PARCIAL:
+        // Solo actualizamos si el campo en el request NO es null
+
+        if (request.getClientName() != null) {
+            cita.setClientName(request.getClientName());
+        }
+
+        if (request.getClientEmail() != null) {
+            cita.setClientEmail(request.getClientEmail());
+        }
+
+        if (request.getClientPhone() != null) {
+            cita.setClientPhone(request.getClientPhone());
+        }
+
+        if (request.getLocation() != null) {
+            cita.setLocation(request.getLocation());
+        }
+
+        if (request.getDetails() != null) {
+            cita.setDetails(request.getDetails());
+        }
+
+        if (request.getRequestedDate() != null) {
+            cita.setRequestedDate(request.getRequestedDate());
+        }
+
+        return citaRepository.save(cita);
+    }
 }
