@@ -1,9 +1,6 @@
 package com.unitec.cita_service.controllers;
 
-import com.unitec.cita_service.dto.CitaStatusCountDTO;
-import com.unitec.cita_service.dto.ClientCitaRequest;
-import com.unitec.cita_service.dto.ClientPaymentRequest;
-import com.unitec.cita_service.dto.EmployeeCitaUpdateRequest;
+import com.unitec.cita_service.dto.*;
 import com.unitec.cita_service.entities.Cita;
 import com.unitec.cita_service.entities.ECitaStatus;
 import com.unitec.cita_service.services.CitaService;
@@ -82,4 +79,11 @@ public class CitaController {
         return ResponseEntity.ok(citaService.getCountOfActiveCitas());
     }
 
+    @Operation(summary = "Actualización parcial de la cita (envía solo lo que quieras cambiar)")
+    @PatchMapping("/edit/{id}")
+    public ResponseEntity<Cita> updateCitaDetails(
+            @PathVariable Long id,
+            @Valid @RequestBody ClientCitaUpdateRequest request) {
+        return ResponseEntity.ok(citaService.updateCitaDetails(id, request));
+    }
 }
