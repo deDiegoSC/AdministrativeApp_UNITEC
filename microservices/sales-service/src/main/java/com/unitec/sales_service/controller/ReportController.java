@@ -7,8 +7,13 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -97,5 +102,28 @@ public class ReportController {
         // Cerrar el escritor (envía el archivo al usuario)
         writer.flush();
         writer.close();
+    }
+
+    @Operation(summary = "Obtener todas las ventas",
+            description = "Devuelve todas las ventas registradas en el sistema ordenadas por fecha descendente")
+    @GetMapping("/sales/all")
+    public ResponseEntity<List<Sale>> getAllSales() {
+        List<Sale> sales = saleRepository.findAllByOrderByDateDesc();
+        return ResponseEntity.ok(sales);
+    }
+
+    @Operation(summary = "Obtener todas las ventas con paginación",
+            description = "Devuelve todas las ventas con soporte de paginación")
+    @GetMapping("/sales/paginated")
+    public ResponseEntity<Page<Sale>> getAllSalesPaginated(
+            @Parameter(description = "Número de página (inicia en 0)", example = "0")
+            @RequestParam(defaultValue = "0") int page,
+
+            @Parameter(description = "Tamaño de página", example = "15")
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
+        Page<Sale> salesPage = saleRepository.findAll(pageable);
+        return ResponseEntity.ok(salesPage);
     }
 }
