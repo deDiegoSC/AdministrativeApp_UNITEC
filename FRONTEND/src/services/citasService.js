@@ -2,9 +2,11 @@ import api from '../api/axiosConfig';
 
 const CITA_ALL_URL = '/api/citas/employee/all'; 
 const CITA_URL = '/api/citas/client';
-const BASE_CITA_URL = '/api/citas/employee/update';   
+const CITA_REJECT_URL = '/api/citas/client/reject';   
 const CITA_USER_URL = '/api/citas/client/id';
-const CITA_PATCH_URL = '/api/citas/edit';   
+const CITA_PATCH_URL = '/api/citas/edit';  
+const CITA_ROL_URL = '/api/citas/employee/update'; 
+
 export const getAllCitas = async () => {
   const response = await api.get(CITA_ALL_URL);
   return response.data;
@@ -22,7 +24,12 @@ export const updateCita = async (id, citasData) => {
 
 // Eliminar Cita (Añadido)
 export const deleteCita = async (id) => {
-  await api.delete(`${BASE_CITA_URL}/${id}`);
+  const response = await api.put(`${CITA_REJECT_URL}/${id}`);
+  return response.data;
+};
+// Edita estdos de Cita (Añadido)
+export const roleCita = async (id, citasData) => {
+  const response = await api.put(`${CITA_ROL_URL}/${id}`, citasData);
   return response.data;
 };
 
