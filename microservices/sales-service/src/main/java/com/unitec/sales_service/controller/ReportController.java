@@ -25,7 +25,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/reports")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*") // Permite peticiones desde cualquier Frontend (React, Angular, etc.)
 @Tag(name = "Reportes y Exportación", description = "Endpoints para listar datos detallados y descargar archivos (CSV/Excel)")
 public class ReportController {
 

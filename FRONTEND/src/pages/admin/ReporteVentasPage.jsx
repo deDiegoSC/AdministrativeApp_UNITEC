@@ -94,7 +94,7 @@ export default function ReporteVentasPage() {
                   <th className="text-white fw-bold text-end pe-4">Total (S/)</th>
                 </tr>
               </thead>
-              <tbody className='fw-light'>
+              <tbody className='fw-light fs-6'>
                 {ventas.length > 0 ? (
                   ventas.map((venta) => (
                     <tr key={venta.id}>
@@ -108,7 +108,7 @@ export default function ReporteVentasPage() {
                         </span>
                       </td>
 
-                      <td className="text-end fw-bold pe-4 text-unitec-accent">
+                      <td className="text-end fw-bold pe-4 text-white">
                         S/ {venta.totalVenta?.toFixed(2)}
                       </td>
                     </tr>
