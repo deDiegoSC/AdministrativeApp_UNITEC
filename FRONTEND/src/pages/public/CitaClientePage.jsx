@@ -6,12 +6,12 @@ import { createCita } from '../../services/citasService';
 // 👇 1. IMPORTAMOS EL SERVICIO
 import { getUserEmail } from '../../services/userService';
 
-import imagenTopo from '../../assets/topo.png'; 
-import ubiServi from '../../assets/ubicacion.png'; 
+import imagenTopo from '../../assets/servicioplano.png';;
+import ubiServi from '../../assets/ubicacion.png';
 
 export default function CitaClientePage() {
   const navigate = useNavigate();
-  
+
   // Estado para el formulario (campos editables)
   const [formData, setFormData] = useState({
     fecha: '',
@@ -19,7 +19,7 @@ export default function CitaClientePage() {
     ubicacion: '',
     details: ''
   });
-  
+
   // Estado para datos del usuario (Solo lectura, traídos del backend)
   const [userData, setUserData] = useState({
     name: 'Cargando...',
@@ -35,7 +35,7 @@ export default function CitaClientePage() {
     const fetchUserData = async () => {
       // a. Obtenemos el email guardado en el login
       const storedUser = localStorage.getItem('user');
-      
+
       if (!storedUser) {
         toast.error("Debes iniciar sesión.");
         navigate('/login');
@@ -48,7 +48,7 @@ export default function CitaClientePage() {
       try {
         // b. PEDIMOS LOS DATOS ACTUALIZADOS AL BACKEND
         const userFromApi = await getUserEmail(emailToSearch);
-        
+
         // c. Guardamos los datos reales en el estado
         setUserData({
           id: userFromApi.id,
@@ -81,22 +81,15 @@ export default function CitaClientePage() {
     }
 
     const dataToSend = {
-      // Datos del formulario
-      location: formData.ubicacion,
-      details: formData.details,
-      requestedDate: `${formData.fecha}T${formData.hora}`, 
-      
-      // Datos frescos del usuario (ID es lo más importante)
-      clientId: userData.id, 
-      
-      // Estos son informativos para el backend (si los pide el DTO)
+      clientId: userData.id,
       clientName: userData.name,
       clientEmail: userData.email,
-      clientPhone: userData.phone, 
-
-      price: 0,
-      status: 'IN_REVIEW'
+      clientPhone: userData.phone,
+      location: formData.ubicacion,
+      details: formData.details,
+      requestedDate: `${formData.fecha}T${formData.hora}:00`
     };
+
 
     toast.promise(
       createCita(dataToSend),
@@ -106,7 +99,7 @@ export default function CitaClientePage() {
         error: (err) => `Error: ${err.response?.data?.message || 'Error al enviar'}`,
       }
     ).then(() => {
-      navigate('/'); 
+      navigate('/');
     }).catch(err => console.error(err));
   };
 
@@ -122,7 +115,7 @@ export default function CitaClientePage() {
 
   const readOnlyInputStyle = {
     ...inputStyle,
-    opacity: 0.7, 
+    opacity: 0.7,
     cursor: 'default',
     borderBottom: '1px dotted rgba(255, 255, 255, 0.3)',
     color: '#ddd' // Un poco más gris para diferenciar
@@ -140,9 +133,9 @@ export default function CitaClientePage() {
     <section
       className="min-vh-100 d-flex align-items-center justify-content-center position-relative "
       style={{
-        paddingTop: '10px', 
-        paddingBottom: '60px', 
-        backgroundImage: `url(${imagenTopo})`, 
+        paddingTop: '10px',
+        paddingBottom: '60px',
+        backgroundImage: `url(${imagenTopo})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
@@ -154,9 +147,9 @@ export default function CitaClientePage() {
           <div className="row g-0">
 
             {/* 1. COLUMNA IZQUIERDA: FORMULARIO */}
-            <div 
+            <div
               className="col-lg-7 p-5"
-              style={{ backgroundColor: 'rgba(33, 37, 41, 0.70)' }} 
+              style={{ backgroundColor: 'rgba(33, 37, 41, 0.70)' }}
             >
               <h2 className="text-white fw-bold mb-1">PROPÓN TU CITA A CAMPO</h2>
               <p className="text-white-50 mb-4">Ingresa la fecha y ubicación. Nosotros te contactaremos.</p>
@@ -173,93 +166,93 @@ export default function CitaClientePage() {
 
                     {/* --- DATOS DEL USUARIO (Traídos de la API) --- */}
                     <div className="col-12">
-                       <label style={labelStyle}>TU NOMBRE</label>
-                       <input 
-                         type="text" 
-                         value={userData.name} 
-                         style={readOnlyInputStyle} 
-                         className="form-control shadow-none" 
-                         readOnly 
-                         disabled
-                       />
+                      <label style={labelStyle}>TU NOMBRE</label>
+                      <input
+                        type="text"
+                        value={userData.name}
+                        style={readOnlyInputStyle}
+                        className="form-control shadow-none"
+                        readOnly
+                        disabled
+                      />
                     </div>
 
                     <div className="col-md-6">
-                       <label style={labelStyle}>TU TELÉFONO</label>
-                       <input 
-                         type="text" 
-                         value={userData.phone} 
-                         style={readOnlyInputStyle} 
-                         className="form-control shadow-none" 
-                         readOnly 
-                         disabled
-                       />
+                      <label style={labelStyle}>TU TELÉFONO</label>
+                      <input
+                        type="text"
+                        value={userData.phone}
+                        style={readOnlyInputStyle}
+                        className="form-control shadow-none"
+                        readOnly
+                        disabled
+                      />
                     </div>
 
                     <div className="col-md-6">
-                       <label style={labelStyle}>TU EMAIL</label>
-                       <input 
-                         type="text" 
-                         value={userData.email} 
-                         style={readOnlyInputStyle} 
-                         className="form-control shadow-none" 
-                         readOnly 
-                         disabled
-                       />
+                      <label style={labelStyle}>TU EMAIL</label>
+                      <input
+                        type="text"
+                        value={userData.email}
+                        style={readOnlyInputStyle}
+                        className="form-control shadow-none"
+                        readOnly
+                        disabled
+                      />
                     </div>
-                    
-                    <div className="col-12"><hr className="border-secondary my-2 opacity-50"/></div>
+
+                    <div className="col-12"><hr className="border-secondary my-2 opacity-50" /></div>
 
                     {/* --- CAMPOS EDITABLES --- */}
                     <div className="col-md-6">
                       <label style={labelStyle}>FECHA DE CITA</label>
-                      <input 
-                        type="date" 
+                      <input
+                        type="date"
                         name="fecha"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleChange}
-                        required 
+                        required
                       />
                     </div>
 
                     <div className="col-md-6">
                       <label style={labelStyle}>HORA DE CITA</label>
-                      <input 
-                        type="time" 
+                      <input
+                        type="time"
                         name="hora"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleChange}
-                        required 
+                        required
                       />
                     </div>
 
                     <div className="col-12">
                       <label style={labelStyle}>UBICACIÓN / DIRECCIÓN</label>
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         name="ubicacion"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleChange}
-                        placeholder="Ej. Av. Principal 123, Arequipa" 
+                        placeholder="Ej. Av. Principal 123, Arequipa"
                         required
                       />
                     </div>
 
                     <div className="col-12">
                       <label style={labelStyle}>DETALLES ADICIONALES</label>
-                      <textarea 
+                      <textarea
                         name="details"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleChange}
                         rows="2"
-                        placeholder="Describe brevemente el servicio..." 
+                        placeholder="Describe brevemente el servicio..."
                       ></textarea>
                     </div>
-                    
+
                     <div className="col-12 mt-4 pt-2">
                       <button
                         type="submit"
@@ -278,7 +271,7 @@ export default function CitaClientePage() {
             {/* 2. COLUMNA DERECHA: IMAGEN */}
             <div className="col-lg-5 d-none d-lg-block">
               <img
-                src={ubiServi} 
+                src={ubiServi}
                 alt="Topografía"
                 className="w-100 h-100 object-fit-cover"
               />

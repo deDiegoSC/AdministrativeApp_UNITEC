@@ -17,6 +17,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 1. Permitir acceso a Swagger y OpenAPI
                     .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                    .requestMatchers(HttpMethod.PUT, "/**").permitAll()
+                    .requestMatchers(HttpMethod.PATCH, "/**").permitAll()
+
                     .requestMatchers(
                     "/v3/api-docs/**",
                     "/swagger-ui/**",

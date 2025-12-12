@@ -141,12 +141,18 @@ export default function CitasPage() {
   const handleSave = async (e) => {
     e.preventDefault();
 
+    // 1. Preparamos los datos base
     const dataToSave = {
-      ...formData,
-      price: parseFloat(formData.price) || 0,
-      clientId: formData.clientId || 0
-    };
+      clientName: formData.clientName,
+      clientEmail: formData.clientEmail,
+      clientPhone: formData.clientPhone,
+      location: formData.location,
+      details: formData.details,
+      requestedDate: formData.requestedDate,
+      // 👇 ASEGÚRATE: ¿Tu backend acepta estos en el PATCH?
+      // Si sí, déjalos. Si no, bórralos o tu cambio de estado/precio no se guardará.
 
+    };
     const action = modalMode === 'create'
       ? createCita(dataToSave)
       : updateCita(formData.id, dataToSave);
@@ -167,18 +173,21 @@ export default function CitasPage() {
   const getEstadoBadge = (estado) => {
     switch (estado) {
       case 'IN_REVIEW': return 'bg-warning text-dark';
-      case 'CONFIRMED': return 'bg-success text-white';
-      case 'COMPLETED': return 'bg-primary text-white';
-      case 'CANCELLED': return 'bg-danger text-white';
+      case 'APPROVED': return 'bg-success text-white';
+      case 'PAID': return 'bg-primary text-white';
+      case 'COMPLETED': return 'bg-success text-white';
+      case 'REJECTED': return 'bg-danger text-white';
       default: return 'bg-secondary text-white';
     }
   };
   const statusMap = {
     IN_REVIEW: 'EN PROGRESO',
-    CONFIRMED: 'CONFIRMADO',
+    APPROVED: 'APROBADO',
+    PAID: 'PAGADO',
     COMPLETED: 'COMPLETO',
-    CANCELLED: 'CANCELADO'
+    REJECTED: 'RECHAZADO'
   };
+
 
   const formatDate = (isoString) => {
     if (!isoString) return "Fecha pendiente";
@@ -339,13 +348,14 @@ export default function CitasPage() {
                   </div>
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Estado</label>
-                    <select className="form-select bg-dark text-white border-secondary" 
+                    <select className="form-select bg-dark text-white border-secondary"
                       name="status"
                       value={formData.status} onChange={handleFormChange} style={transparentInputStyle}>
-                      <option value="IN_REVIEW" className="text-white">En Revisión</option>
-                      <option value="CONFIRMED" className="text-white">Confirmado</option>
-                      <option value="COMPLETED" className="text-white">Completado</option>
-                      <option value="CANCELLED" className="text-white">Cancelado</option>
+                      <option value="IN_REVIEW" className="text-white">EN PROGRESO</option>
+                      <option value="APPROVED" className="text-white">APROBADO</option>
+                      <option value="PAID" className="text-white">PAGADO</option>
+                      <option value="COMPLETED" className="text-white">COMPLETO</option>
+                      <option value="REJECTED" className="text-white">RECHAZADO</option>
                     </select>
                   </div>
                   <div className="col-12 mb-3">

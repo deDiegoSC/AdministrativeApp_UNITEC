@@ -1,9 +1,10 @@
 import api from '../api/axiosConfig';
 
-const CITA_ALL_URL = 'api/citas/employee/all'; 
-const CITA_URL = 'api/citas/client';
-const BASE_CITA_URL = 'api/citas/employee/update';   
-
+const CITA_ALL_URL = '/api/citas/employee/all'; 
+const CITA_URL = '/api/citas/client';
+const BASE_CITA_URL = '/api/citas/employee/update';   
+const CITA_USER_URL = '/api/citas/client/id';
+const CITA_PATCH_URL = '/api/citas/edit';   
 export const getAllCitas = async () => {
   const response = await api.get(CITA_ALL_URL);
   return response.data;
@@ -15,7 +16,7 @@ export const createCita = async (citasData) => {
 };
 // Actualizar Cita (Añadido)
 export const updateCita = async (id, citasData) => {
-  const response = await api.put(`${BASE_CITA_URL}/${id}`, citasData);
+  const response = await api.patch(`${CITA_PATCH_URL}/${id}`, citasData);
   return response.data;
 };
 
@@ -27,5 +28,10 @@ export const deleteCita = async (id) => {
 
 export const updateCitasStatus = async (id, ordersStatus) => {
   const response = await api.put(`${ORDERS_STATUS_URL}/${id}`, ordersStatus);
+  return response.data;
+};
+//lsitar citas pprncliente 
+export const getCitaUser = async (id) => {
+  const response = await api.get(`${CITA_USER_URL}/${id}`);
   return response.data;
 };

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export  function ProfileMenu() {
+export function ProfileMenu() {
   const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -36,59 +36,41 @@ export  function ProfileMenu() {
     );
   }
 
-  // Si SÍ está autenticado: Rectángulo con Perfil Centrado
+  // Destino del enlace
+  const profileLink = isAdmin ? "/admin/dashboard" : "/mi-perfil";
+
+  // Si SÍ está autenticado: Botón Directo a Perfil/Admin
   return (
-    <li className="nav-item dropdown flex-fill nav-rect-item">
-      <a 
-        className="nav-link nav-rect-profile-btn" // Clase CSS para rectángulo completo
-        href="#" 
-        role="button" 
-        data-bs-toggle="dropdown" 
-        aria-expanded="false"
-      >
-        {/* Círculo centrado */}
-        <div className="nav-profile-circle-inner">
-          {user?.name ? user.name.charAt(0).toUpperCase() : <i className="bi bi-person"></i>}
-        </div>
-      </a>
-      
-      <ul className="dropdown-menu profile-dropdown-menu shadow-lg end-0">
+    <>
+      {/* 1. Botón Principal (Perfil / Admin) */}
+      <li className="nav-item flex-fill nav-rect-item">
+        <Link
+          className="nav-link nav-rect-profile-btn"
+          to={profileLink}
+          title={isAdmin ? "Ir al Panel Administrativo" : "Ver Mi Perfil"}
+        >
+          {/* Círculo centrado */}
+          <div className="nav-profile-circle-inner me-2">
+            {user?.name ? user.name.charAt(0).toUpperCase() : <i className="bi bi-person"></i>}
+          </div>
 
-        
-        <li><hr className="dropdown-divider" /></li>
+          {/* Texto "Mi Perfil" o "Admin" */}
+          <span className="text-white fw-bold">
+            {isAdmin ? "Admin" : "Mi Perfil"}
+          </span>
+        </Link>
+      </li>
 
-        {/* Enlace al Panel Admin (Visible para ADMIN o BOSS) */}
-        {isAdmin && (
-          <li>
-            <Link className="dropdown-item" to="/admin/dashboard">
-              <i className="bi bi-speedometer2 me-2"></i> Ir al Panel Admin
-            </Link>
-          </li>
-        )}
-
-        <li>
-          <Link className="dropdown-item" to="/solicitar-cita">
-            <i className="bi bi-calendar-check me-2"></i> Mis Pedidos
-          </Link>
-        </li>
-
-        <li>
-          <Link className="dropdown-item" to="/solicitar-cita">
-            <i className="bi bi-calendar-check me-2"></i> Mis Citas
-          </Link>
-        </li>
-        
-        <li><hr className="dropdown-divider" /></li>
-        
-        <li>
-          <button 
-            className="dropdown-item text-danger" 
-            onClick={handleLogout}
-          >
-            <i className="bi bi-box-arrow-right me-2"></i> Cerrar Sesión
-          </button>
-        </li>
-      </ul>
-    </li>
+      {/* 2. Botón de Cerrar Sesión (Más pequeño) */}
+      <li className="nav-item nav-rect-item" style={{ minWidth: '70px', flex: '0 0 auto' }}>
+        <button
+          className="nav-link nav-rect-profile-btn w-100"
+          onClick={handleLogout}
+          title="Cerrar Sesión"
+        >
+          <i className="bi bi-box-arrow-right fs-4 text-white"></i>
+        </button>
+      </li>
+    </>
   );
 }

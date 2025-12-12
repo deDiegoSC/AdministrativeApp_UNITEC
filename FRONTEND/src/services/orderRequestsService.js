@@ -1,6 +1,7 @@
 import api from '../api/axiosConfig';
 const ORDERS_URL = '/api/orders/requests'; 
 const ORDERS_STATUS_URL = '/api/orders/requests/status';
+const ORDERS_USER_URL= '/api/orders/requests/client';
 
 export const getAllOrdersRequests = async () => {
   const response = await api.get(ORDERS_URL);
@@ -26,3 +27,7 @@ export const updateOrdersRequestsStatus = async (id, ordersStatus) => {
   return response.data;
 };
 
+export const getUserOrdersRequests = async (id) => {
+  const response = await api.get(`${ORDERS_USER_URL}/${id}`);
+  return response.data;
+};
