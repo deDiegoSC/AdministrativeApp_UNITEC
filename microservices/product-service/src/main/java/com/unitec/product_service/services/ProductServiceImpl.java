@@ -29,6 +29,30 @@ public class ProductServiceImpl implements ProductService {
     private Environment environment;
 
     @Override
+    @Transactional
+    public void updateStock(Long id, Integer quantityChange) {
+        Product product = repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Producto no encontrado con id: " + id));
+
+        int newStock = product.getStock() + quantityChange;
+
+        // Validación: El stock no puede ser negativo
+        if (newStock < 0) {
+            throw new IllegalStateException(
+                    String.format("Stock insuficiente para el producto '%s'. " +
+                                    "Disponible: %d, Solicitado: %d",
+                            product.getName(),
+                            product.getStock(),
+                            Math.abs(quantityChange)));
+        }
+
+        product.setStock(newStock);
+        repository.save(product);
+    }
+
+
+    @Override
     @Transactional(readOnly = true)
     public List<ProductResponseDTO> findAll() {
         return repository.findAll().stream()

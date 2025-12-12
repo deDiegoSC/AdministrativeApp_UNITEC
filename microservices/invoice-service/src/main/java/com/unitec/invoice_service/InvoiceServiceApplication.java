@@ -8,7 +8,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @SpringBootApplication
 @EnableFeignClients
 @EnableDiscoveryClient
-public class InvoiceServiceApplication {
+public class 	InvoiceServiceApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(InvoiceServiceApplication.class, args);

@@ -35,6 +35,17 @@ public class ProductController {
         return ResponseEntity.ok(products);
     }
 
+    @Operation(summary = "Actualizar stock de producto")
+    @PutMapping("/{id}/stock")
+    public ResponseEntity<Void> updateStock(
+            @PathVariable Long id,
+            @RequestParam Integer quantity) {
+        logger.info("Actualizando stock del producto {} en {}", id, quantity);
+        service.updateStock(id, quantity);
+        return ResponseEntity.ok().build();
+    }
+
+
     @Operation(summary = "Obtener producto por ID")
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> findById(@PathVariable Long id) {

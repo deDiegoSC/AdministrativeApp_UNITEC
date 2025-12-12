@@ -12,4 +12,5 @@ public interface ProductService {
     ProductResponseDTO save(ProductDTO productDTO);
     ProductResponseDTO update(Long id, ProductUpdateDTO productUpdateDTO);
     void deleteById(Long id);
+    void updateStock(Long id, Integer quantityChange);
 }

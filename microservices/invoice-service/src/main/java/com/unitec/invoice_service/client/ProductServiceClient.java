@@ -14,4 +14,7 @@ public interface ProductServiceClient {
 
     @GetMapping("/impressions/{id}")
     ImpressionClientDTO findImpressionById(@PathVariable("id") Long id);
+
+    @PutMapping("/{id}/stock")
+    void updateStock(@PathVariable("id") Long id, @RequestParam Integer quantity);
 }

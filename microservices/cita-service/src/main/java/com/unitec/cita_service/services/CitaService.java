@@ -89,7 +89,6 @@ public class CitaService {
         }
 
         cita.setPaymentCode(request.getPaymentCode());
-        cita.setStatus(ECitaStatus.PAID);
         return citaRepository.save(cita);
     }
 

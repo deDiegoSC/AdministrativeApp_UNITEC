@@ -65,6 +65,19 @@ public class InvoiceServiceImpl implements InvoiceService {
         ProductClientDTO product =
                 productServiceClient.findProductById(dto.getProductId());
 
+        // VALIDACIÓN DE STOCK
+        if (product.getStock() == null || product.getStock() < dto.getQuantity()) {
+            throw new IllegalStateException(
+                    String.format("Stock insuficiente para el producto '%s'. " +
+                                    "Disponible: %d, Solicitado: %d",
+                            product.getName(),
+                            product.getStock() != null ? product.getStock() : 0,
+                            dto.getQuantity()));
+        }
+
+        // ACTUALIZAR STOCK (restar la cantidad - se envía negativo)
+        productServiceClient.updateStock(dto.getProductId(), -dto.getQuantity());
+
         Double unitPrice = product.getPrice();
         Double subTotal = unitPrice * dto.getQuantity();
 
