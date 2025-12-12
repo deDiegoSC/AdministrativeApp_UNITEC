@@ -34,6 +34,10 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     // 3. MÉTODOS PARA DASHBOARD (GRÁFICOS)
     // ---------------------------------------------------------
 
+    @Query("SELECT COALESCE(SUM(s.totalVenta), 0.0) FROM Sale s " +
+            "WHERE s.date BETWEEN :startDate AND :endDate")
+    Double getTotalSalesByDateRange(@Param("startDate") LocalDateTime startDate,
+                                    @Param("endDate") LocalDateTime endDate);
     // A. Gráfico de Línea (Todo el histórico)
     @Query("SELECT DATE(s.date) as saleDate, SUM(s.totalVenta) as totalAmount, COUNT(s) as count " +
             "FROM Sale s GROUP BY DATE(s.date) ORDER BY DATE(s.date) ASC")
