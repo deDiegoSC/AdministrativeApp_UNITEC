@@ -1,4 +1,4 @@
-package com.unitec.sales_service.entities.external;
+package com.unitec.sales_service.entities;
 
 import jakarta.persistence.*;
 import lombok.Data;
@@ -8,17 +8,13 @@ import java.time.LocalDateTime;
 @Table(name = "invoices")
 @Data
 public class Invoice {
-
     @Id
     private Long id;
-    
-    @Column(name = "client_id")
-    private Long clientId;
-    
-    private Double total;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
     
-    // ✅ ELIMINADOS: clientDni, clientName (no los usas)
+    private Double total;
+    
+    // Omitimos otros campos no requeridos para el reporte
 }

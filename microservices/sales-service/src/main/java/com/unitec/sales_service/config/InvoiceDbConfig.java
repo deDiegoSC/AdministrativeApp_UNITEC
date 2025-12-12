@@ -11,44 +11,38 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import javax.sql.DataSource;
-import java.util.HashMap;
-import java.util.Map;
 
 @Configuration
+@EnableTransactionManagement
 @EnableJpaRepositories(
-        basePackages = "com.unitec.sales_service.repositories.invoice", // ✅ InvoiceRepository
+        basePackages = "com.unitec.sales_service.repositories.invoices", // Carpeta especifica
         entityManagerFactoryRef = "invoiceEntityManagerFactory",
         transactionManagerRef = "invoiceTransactionManager"
 )
-public class InvoiceDataSourceConfig {
+public class InvoiceDbConfig {
 
     @Bean(name = "invoiceDataSource")
     @ConfigurationProperties(prefix = "spring.datasource.invoice")
-    public DataSource invoiceDataSource() {
+    public DataSource dataSource() {
         return DataSourceBuilder.create().build();
     }
 
     @Bean(name = "invoiceEntityManagerFactory")
-    public LocalContainerEntityManagerFactoryBean invoiceEntityManagerFactory(
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory(
             EntityManagerFactoryBuilder builder,
             @Qualifier("invoiceDataSource") DataSource dataSource) {
-
-        Map<String, Object> properties = new HashMap<>();
-        properties.put("hibernate.hbm2ddl.auto", "none"); // ✅ IMPORTANTE: Solo lectura
-        properties.put("hibernate.dialect", "org.hibernate.dialect.MySQLDialect");
-
         return builder
                 .dataSource(dataSource)
-                .packages("com.unitec.sales_service.entities.external") // ✅ Invoice.java
-                .persistenceUnit("invoice")
-                .properties(properties)
+                .packages("com.unitec.sales_service.entities")
+                .persistenceUnit("invoices")
                 .build();
     }
 
     @Bean(name = "invoiceTransactionManager")
-    public PlatformTransactionManager invoiceTransactionManager(
+    public PlatformTransactionManager transactionManager(
             @Qualifier("invoiceEntityManagerFactory") EntityManagerFactory entityManagerFactory) {
         return new JpaTransactionManager(entityManagerFactory);
     }
