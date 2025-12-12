@@ -6,6 +6,7 @@ const CITA_REJECT_URL = '/api/citas/client/reject';
 const CITA_USER_URL = '/api/citas/client/id';
 const CITA_PATCH_URL = '/api/citas/edit';  
 const CITA_ROL_URL = '/api/citas/employee/update'; 
+const CITA_PAY_URL = '/api/citas/client/pay'
 
 export const getAllCitas = async () => {
   const response = await api.get(CITA_ALL_URL);
@@ -30,6 +31,11 @@ export const deleteCita = async (id) => {
 // Edita estdos de Cita (Añadido)
 export const roleCita = async (id, citasData) => {
   const response = await api.put(`${CITA_ROL_URL}/${id}`, citasData);
+  return response.data;
+};
+// Edita codigo de pago de Cita (Añadido)
+export const payCita = async (id, codigoPay) => {
+  const response = await api.put(`${CITA_PAY_URL}/${id}`, codigoPay);
   return response.data;
 };
 

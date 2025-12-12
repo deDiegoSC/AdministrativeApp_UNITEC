@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import toast from 'react-hot-toast';
-import { getUserEmail, updateUserPatch } from '../../services/userService';
-import { getCitaUser } from '../../services/citasService';
-import { getUserOrdersRequests } from '../../services/orderRequestsService';
+import React, { useState, useEffect, useRef } from 'react';
+import toast, { Toaster } from 'react-hot-toast';
 
+// -------------------------------------------------------------------------
+// ⚠️ PASO 1: DESCOMENTA TUS IMPORTACIONES REALES Y BORRA LAS VARIABLES DUMMY
+// -------------------------------------------------------------------------
+
+import { getUserEmail, updateUserPatch } from '../../services/userService';
+import { getCitaUser, payCita } from '../../services/citasService';
+import { getUserOrdersRequests } from '../../services/orderRequestsService';
 import imagenFondo from '../../assets/fondoUser.png';
+
+
 
 export default function ProfilePage() {
     const [user, setUser] = useState({
@@ -43,8 +49,23 @@ export default function ProfilePage() {
         newPassword: ""
     });
 
+    // --- ESTADOS PARA MODAL DE PAGO Y DETALLES ---
+    const paymentCodeModalRef = useRef(null);
+    const [paymentCodeModalInstance, setPaymentCodeModalInstance] = useState(null);
+    const [paymentCodeData, setPaymentCodeData] = useState({ paymentCode: '' });
+    const [selectedCitaId, setSelectedCitaId] = useState(null);
+
+    const [openDetalleCitaId, setOpenDetalleCitaId] = useState(null);
+
+    const toggleDetalleCita = (id) => {
+        setOpenDetalleCitaId(prev => (prev === id ? null : id));
+    };
 
     useEffect(() => {
+        // Inicializar modal bootstrap
+        if (window.bootstrap && paymentCodeModalRef.current) {
+            setPaymentCodeModalInstance(new window.bootstrap.Modal(paymentCodeModalRef.current));
+        }
         loadProfileData();
     }, []);
 
@@ -78,18 +99,15 @@ export default function ProfilePage() {
         const { name, value } = e.target;
         setUser(prev => ({ ...prev, [name]: value }));
     };
+
     const handleUpdateProfile = async (e) => {
         e.preventDefault();
-
         let dataToSend = {};
-
-        // SOLO enviamos los campos que sí cambian
         if (user.name) dataToSend.name = user.name;
         if (user.dni) dataToSend.dni = user.dni;
         if (user.phone) dataToSend.phone = user.phone;
         if (user.email) dataToSend.email = user.email;
 
-        // Si quiere cambiar la contraseña
         if (passwordData.currentPassword && passwordData.newPassword) {
             dataToSend.currentPassword = passwordData.currentPassword;
             dataToSend.newPassword = passwordData.newPassword;
@@ -103,13 +121,32 @@ export default function ProfilePage() {
                 error: (err) => err.response?.data?.message || "Error al actualizar."
             }
         ).then(() => {
-            // limpiar campos de contraseñas
             setPasswordData({ currentPassword: "", newPassword: "" });
+            loadProfileData();
+        });
+    };
 
-            // refrescar usuario
-            const storedUser = JSON.parse(localStorage.getItem('user'));
-            localStorage.setItem('user', JSON.stringify({ ...storedUser, name: user.name }));
+    // --- HANDLERS CÓDIGO DE PAGO ---
+    const handleOpenPaymentCode = (cita) => {
+        setSelectedCitaId(cita.id);
+        setPaymentCodeData({ paymentCode: cita.paymentCode || '' });
 
+        if (paymentCodeModalRef.current) {
+            const modal = new window.bootstrap.Modal(paymentCodeModalRef.current);
+            modal.show();
+        }
+    };
+
+    const handleSavePaymentCode = async (e) => {
+        e.preventDefault();
+        const payload = { paymentCode: paymentCodeData.paymentCode };
+
+        toast.promise(payCita(selectedCitaId, payload), {
+            loading: 'Guardando código...',
+            success: '¡Código guardado!',
+            error: 'Error al guardar código.'
+        }).then(() => {
+            if (paymentCodeModalInstance) paymentCodeModalInstance.hide();
             loadProfileData();
         });
     };
@@ -128,12 +165,23 @@ export default function ProfilePage() {
 
     const statusLabels = {
         IN_REVIEW: 'EN PROGRESO',
-        APPROVED: 'APROBADO',   // SOLO CITAS
+        APPROVED: 'APROBADO',
         PAID: 'PAGADO',
         COMPLETED: 'COMPLETADO',
-        REJECTED: 'RECHAZADO',  // SOLO CITAS
-        REFUSED: 'RECHAZADO',   // SOLO PEDIDOS
+        REJECTED: 'RECHAZADO',
+        REFUSED: 'RECHAZADO',
     };
+
+    const formatDate = (isoString) => {
+        if (!isoString) return "-";
+        try {
+            return new Date(isoString).toLocaleString('es-ES', {
+                month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        } catch (e) { return isoString; }
+    };
+
     // --- ESTILOS ---
     const cardStyle = {
         backgroundColor: 'rgba(33, 37, 41, 0.85)',
@@ -159,10 +207,10 @@ export default function ProfilePage() {
                 backgroundAttachment: 'fixed'
             }}
         >
-            <div className="container-fluid px-4 position-relative" style={{ zIndex: 1 }}> {/* Use container-fluid para más espacio */}
+            <Toaster position="top-right" />
+            <div className="container-fluid px-4 position-relative" style={{ zIndex: 1 }}>
                 <h2 className="text-white fw-bold mb-4 ps-2 border-start border-5 border-warning">PANEL DE USUARIO</h2>
 
-                {/* ESTRUCTURA DE 3 COLUMNAS */}
                 <div className="row g-4">
 
                     {/* --- COLUMNA 1: MI PERFIL --- */}
@@ -197,30 +245,13 @@ export default function ProfilePage() {
                                     <div className='row'>
                                         <div className="mb-3">
                                             <label className="form-label text-white-50">Contraseña Actual</label>
-                                            <input
-                                                type="password"
-                                                className="form-control shadow-none"
-                                                style={transparentInputStyle}
-                                                value={passwordData.currentPassword}
-                                                onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
-                                                placeholder="Ingresa tu contraseña actual"
-                                            />
+                                            <input type="password" className="form-control shadow-none" style={transparentInputStyle} value={passwordData.currentPassword} onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))} placeholder="********" />
                                         </div>
-
                                         <div className="mb-3">
                                             <label className="form-label text-white-50">Nueva Contraseña</label>
-                                            <input
-                                                type="password"
-                                                className="form-control shadow-none"
-                                                style={transparentInputStyle}
-                                                value={passwordData.newPassword}
-                                                onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                                                placeholder="Ingresa tu nueva contraseña"
-                                            />
+                                            <input type="password" className="form-control shadow-none" style={transparentInputStyle} value={passwordData.newPassword} onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))} placeholder="********" />
                                         </div>
                                     </div>
-
-
                                     <div className="d-grid mt-4">
                                         <button type="submit" className="btn btn-unitec-cta">Actualizar Datos</button>
                                     </div>
@@ -236,7 +267,7 @@ export default function ProfilePage() {
                                 <i className="bi bi-calendar-check me-2 text-warning"></i>Mis Citas
                             </h4>
 
-                            <div className="flex-grow-1 overflow-auto pe-2" style={{ maxHeight: '90vh' }}>
+                            <div className="flex-grow-1 overflow-auto pe-2" style={{ maxHeight: '100vh' }}>
                                 {citas.length > 0 ? (
                                     <div className="d-flex flex-column gap-3">
                                         {visibleCitas.map(cita => (
@@ -245,24 +276,79 @@ export default function ProfilePage() {
                                                     <div className="d-flex justify-content-between mb-2">
                                                         <span className={`badge ${getStatusBadgeClass(cita.status)}`}>
                                                             {statusLabels[cita.status]}
-                                                        </span>                                                        <small className="text-white-50">{cita.requestedDate?.split('T')[0]}</small>
+                                                        </span>                                                                                <small className="text-white-50">{cita.requestedDate?.split('T')[0]}</small>
                                                     </div>
-                                                    <h6 className="card-title fw-bold mb-1">Cita Técnica</h6>
+
+                                                    {/* TÍTULO + BOTÓN DE PAGO (Solo si APPROVED) */}
+                                                    <div className="d-flex justify-content-between align-items-center mb-1">
+                                                        <h6 className="card-title fw-bold mb-0">Cita Técnica</h6>
+                                                        {/* Código Pago (Solo visible si ya se ingresó y NO es approved para evitar duplicidad visual, o mostrar siempre si se desea) */}
+                                                        {cita.paymentCode && (
+                                                            <div className="mt-2 text-end">
+                                                                <small className="text-warning fst-italic">Código Pago: {cita.paymentCode}</small>
+                                                            </div>
+                                                        )}
+                                                        {cita.status === 'APPROVED' && (
+                                                            <button
+                                                                className="btn btn-sm btn-outline-warning p-1 px-2 border-0"
+                                                                onClick={() => handleOpenPaymentCode(cita)}
+                                                                title={cita.paymentCode ? "Editar código de pago" : "Ingresar código de pago"}
+                                                            >
+                                                                <i className={`bi ${cita.paymentCode ? 'bi-pencil-square' : 'bi-credit-card'} text-warning`}></i>
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Ubicación */}
                                                     <p className="small text-white-50 mb-1"><i className="bi bi-geo-alt me-1 text-unitec-accent"></i> {cita.location}</p>
+
+                                                    {/* Detalles Usuario */}
                                                     <div className="mt-2 p-2 rounded bg-black bg-opacity-25 small text-white-50 fst-italic">
                                                         "{cita.details}"
                                                     </div>
+
+
+
+                                                    {/* --- SECCIÓN DESPLEGABLE DETALLES (Approved/Paid/Completed) --- */}
+                                                    {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && (
+                                                        <div
+                                                            className="mt-3 d-flex justify-content-between align-items-center p-2 rounded"
+                                                            style={{ backgroundColor: 'rgba(255,255,255,0.05)', cursor: 'pointer' }}
+                                                            onClick={() => toggleDetalleCita(cita.id)}
+                                                        >
+                                                            <span className="fw-bold text-success small">
+                                                                <i className="bi bi-info-circle me-2"></i>DETALLES
+                                                            </span>
+                                                            <i className={`bi ${openDetalleCitaId === cita.id ? 'bi-chevron-up' : 'bi-chevron-down'} text-success`}></i>
+                                                        </div>
+                                                    )}
+
+                                                    {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && openDetalleCitaId === cita.id && (
+                                                        <div className="mt-2 p-3 rounded bg-success bg-opacity-10 border border-success border-opacity-25">
+                                                            <div className="d-flex justify-content-between mb-1">
+                                                                <small className="text-white-50">Inicio:</small>
+                                                                <small className="fw-bold">{formatDate(cita.startDate)}</small>
+                                                            </div>
+                                                            <div className="d-flex justify-content-between mb-1">
+                                                                <small className="text-white-50">Fin:</small>
+                                                                <small className="fw-bold">{formatDate(cita.endDate)}</small>
+                                                            </div>
+                                                            {cita.price > 0 && (
+                                                                <div className="d-flex justify-content-between pt-2 mt-2 border-top border-success border-opacity-25">
+                                                                    <small className="text-white-50">Precio:</small>
+                                                                    <small className="fw-bold text-success">S/ {cita.price.toFixed(2)}</small>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+
                                                 </div>
                                             </div>
                                         ))}
                                         {totalCitaPages > 1 && (
                                             <div className="d-flex justify-content-center gap-2 mt-0 pt-0">
                                                 {Array.from({ length: totalCitaPages }, (_, i) => i + 1).map(num => (
-                                                    <button
-                                                        key={num}
-                                                        className={`btn btn-sm ${num === citaPage ? 'btn-warning' : 'btn-outline-warning'}`}
-                                                        onClick={() => setCitaPage(num)}
-                                                    >
+                                                    <button key={num} className={`btn btn-sm ${num === citaPage ? 'btn-warning' : 'btn-outline-warning'}`} onClick={() => setCitaPage(num)}>
                                                         {num}
                                                     </button>
                                                 ))}
@@ -295,7 +381,7 @@ export default function ProfilePage() {
                                                         <h6 className="fw-bold mb-0">Pedido #{pedido.id}</h6>
                                                         <span className={`badge ${getStatusBadgeClass(pedido.status)}`}>
                                                             {statusLabels[pedido.status]}
-                                                        </span>                                                    </div>
+                                                        </span>                                                                                </div>
 
                                                     <div className="d-flex justify-content-between align-items-center mb-2">
                                                         <small className="text-white-50"><i className="bi bi-calendar me-1"></i> {pedido.requestDate}</small>
@@ -316,17 +402,12 @@ export default function ProfilePage() {
                                         {totalPedidoPages > 1 && (
                                             <div className="d-flex justify-content-center gap-2 mt-0">
                                                 {Array.from({ length: totalPedidoPages }, (_, i) => i + 1).map(num => (
-                                                    <button
-                                                        key={num}
-                                                        className={`btn btn-sm ${num === pedidoPage ? 'btn-info' : 'btn-outline-info'}`}
-                                                        onClick={() => setPedidoPage(num)}
-                                                    >
+                                                    <button key={num} className={`btn btn-sm ${num === pedidoPage ? 'btn-info' : 'btn-outline-info'}`} onClick={() => setPedidoPage(num)}>
                                                         {num}
                                                     </button>
                                                 ))}
                                             </div>
                                         )}
-
                                     </div>
                                 ) : (
                                     <div className="alert alert-dark bg-transparent border-secondary text-white-50 text-center">
@@ -339,6 +420,40 @@ export default function ProfilePage() {
 
                 </div>
             </div>
+
+            {/* --- MODAL CÓDIGO DE PAGO --- */}
+            <div className="modal fade" id="paymentCodeModal" tabIndex="-1" aria-hidden="true" ref={paymentCodeModalRef}>
+                <div className="modal-dialog modal-sm">
+                    <div className="modal-content bg-dark text-white shadow-lg border border-warning">
+                        <form onSubmit={handleSavePaymentCode}>
+                            <div className="modal-header border-secondary bg-warning bg-opacity-10">
+                                <h5 className="modal-title fw-bold text-warning text-truncate">
+                                    <i className="bi bi-credit-card me-2"></i>Código Pago
+                                </h5>
+                                <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div className="modal-body">
+                                <div className="mb-3">
+                                    <label className="form-label text-white-50 small">Nro Operación / Transferencia</label>
+                                    <input
+                                        type="text"
+                                        className="form-control shadow-none fw-bold text-warning"
+                                        value={paymentCodeData.paymentCode || ''}
+                                        onChange={(e) => setPaymentCodeData({ paymentCode: e.target.value })}
+                                        style={transparentInputStyle}
+                                        placeholder="Ej. OP-123456"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div className="modal-footer border-secondary">
+                                <button type="submit" className="btn btn-warning w-100 fw-bold text-dark">Guardar Código</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
         </div>
     );
 }
