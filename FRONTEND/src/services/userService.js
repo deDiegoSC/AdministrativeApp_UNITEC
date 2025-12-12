@@ -5,6 +5,7 @@ const EDITUSER_URL = '/api/users'
 const EDITUSER_PATCH_URL = '/api/users/profile'
 const EMPLOYEE_URL = '/api/users/employees';
 const USERS_EMAIL_URL = '/api/users/email';
+const CREATE_USER = 'api/users/register';
 
 //lista todos los usuario Clietnes
 export const getAllUsers = async () => {
@@ -16,6 +17,12 @@ export const createUser = async (userData) => {
   const response = await api.post(EDITUSER_URL, userData);
   return response.data;
 };
+// crea cualquier usuario
+export const createUserPublic = async (userData) => {
+  const response = await api.post(CREATE_USER, userData);
+  return response.data;
+};
+
 
 //edita cualquier usuario
 export const updateUser = async (id, userData) => {

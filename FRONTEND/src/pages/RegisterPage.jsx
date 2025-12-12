@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createUser } from '../services/userService';
+import { createUserPublic } from '../services/userService';
 import imagenFondo from '../assets/topo.png'; // Misma imagen o diferente
 import imagenFromulario from '../assets/fondo-nav.png'
 import toast from 'react-hot-toast';
@@ -37,7 +37,7 @@ export default function RegisterPage() {
 
     // Usamos Toast Promise para la experiencia de usuario
     toast.promise(
-      createUser(dataToSend),
+      createUserPublic(dataToSend),
       {
         loading: 'Creando cuenta...',
         success: '¡Cuenta creada! Por favor inicia sesión.',

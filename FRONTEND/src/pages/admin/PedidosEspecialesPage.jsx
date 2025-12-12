@@ -120,7 +120,7 @@ export default function PedidosEspecialesPage() {
       setPlanos(planosData);      // ✅ Solo para la tabla
       setClientes(clientesData);  // ✅ Solo para la tabla
       
-      await bucleSalesSync();
+      bucleSalesSync();
       
     } catch (error) {
       console.error("Error cargando los pedidos:", error);
