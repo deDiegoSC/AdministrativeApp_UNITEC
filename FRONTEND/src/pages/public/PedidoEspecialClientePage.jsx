@@ -12,17 +12,18 @@ import imaServiPlano from '../../assets/servicioplano2.png';
 
 export default function PedidoEspecialClientePage() {
   const navigate = useNavigate();
-  
+
   // --- ESTADOS ---
   const [planos, setPlanos] = useState([]); // Lista de planos traída del backend
   const [userData, setUserData] = useState(null); // Datos del usuario logueado
-  
+
   const [formData, setFormData] = useState({
     idOrder: '', // ID del plano seleccionado
     direction: '',
     ownerName: '',
     ubication: '',
-    price: 0 // Precio del plano seleccionado
+    price: 0,// Precio del plano seleccionado
+    paymentCode: ''
   });
 
   const [fechaEstimada, setFechaEstimada] = useState('-');
@@ -37,11 +38,11 @@ export default function PedidoEspecialClientePage() {
         setPlanos(data);
         // Si hay planos, seleccionar el primero por defecto
         if (data.length > 0) {
-            setFormData(prev => ({
-                ...prev,
-                idOrder: data[0].id,
-                price: data[0].price || 0
-            }));
+          setFormData(prev => ({
+            ...prev,
+            idOrder: data[0].id,
+            price: data[0].price || 0
+          }));
         }
       } catch (error) {
         console.error("Error cargando planos:", error);
@@ -79,7 +80,7 @@ export default function PedidoEspecialClientePage() {
       if (selectedPlan) {
         const hoy = new Date();
         // Asumimos que el plano tiene un campo 'duration' o 'tiempo' (ajusta según tu backend)
-        const dias = selectedPlan.duration || selectedPlan.tiempo || 1; 
+        const dias = selectedPlan.duration || selectedPlan.tiempo || 1;
         hoy.setDate(hoy.getDate() + dias);
         setFechaEstimada(hoy.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }));
       }
@@ -92,7 +93,7 @@ export default function PedidoEspecialClientePage() {
   const handlePlanChange = (e) => {
     const selectedId = parseInt(e.target.value);
     const selectedPlan = planos.find(p => p.id === selectedId);
-    
+
     if (selectedPlan) {
       setFormData(prev => ({
         ...prev,
@@ -111,39 +112,39 @@ export default function PedidoEspecialClientePage() {
     e.preventDefault();
 
     if (!userData || !userData.id) {
-        toast.error("Error de usuario. Por favor recarga la página.");
-        return;
+      toast.error("Error de usuario. Por favor recarga la página.");
+      return;
     }
 
     // Preparamos el objeto final para el backend
     const dataToSend = {
-        clientId: userData.id,         // ID del cliente obtenido de la API
-        idOrder: parseInt(formData.idOrder), // ID del plano
-        
-        ownerName: formData.ownerName, // Dueño
-        direction: formData.direction, // Dirección
-        ubication: formData.ubication, // Ubicación
-        
-        paymentCode: "000",            // Fijo internamente
-        status: "IN_REVIEW",           // Estado inicial
-        requestDate: new Date().toISOString().split('T')[0], // Fecha de hoy
-        
-        // Opcionales (depende si tu backend los pide o los calcula)
-        price: parseFloat(formData.price),
-        estimatedDeliveryDate: new Date().toISOString().split('T')[0] // O fecha calculada
+      clientId: userData.id,
+      idOrder: parseInt(formData.idOrder),
+
+      ownerName: formData.ownerName,
+      direction: formData.direction,
+      ubication: formData.ubication,
+
+      paymentCode: formData.paymentCode || "000",
+      status: "IN_REVIEW",
+      requestDate: new Date().toISOString().split('T')[0],
+
+      price: parseFloat(formData.price),
+      estimatedDeliveryDate: new Date().toISOString().split('T')[0]
     };
+
 
     console.log("Enviando Pedido:", dataToSend);
 
     toast.promise(
-        createOrdersRequests(dataToSend),
-        {
-            loading: 'Enviando pedido...',
-            success: '¡Pedido realizado con éxito!',
-            error: (err) => `Error: ${err.response?.data?.message || 'No se pudo enviar el pedido'}`
-        }
+      createOrdersRequests(dataToSend),
+      {
+        loading: 'Enviando pedido...',
+        success: '¡Pedido realizado con éxito!',
+        error: (err) => `Error: ${err.response?.data?.message || 'No se pudo enviar el pedido'}`
+      }
     ).then(() => {
-        navigate('/');
+      navigate('/');
     }).catch(err => console.error(err));
   };
 
@@ -190,7 +191,7 @@ export default function PedidoEspecialClientePage() {
               >
                 <h2 className="text-white fw-bold mb-1">SOLICITUD DE PEDIDO</h2>
                 <p className="text-white-50 ">
-                   Hola <span className='text-white fw-bold'>{userData?.name}</span>, completa los datos para tu plano.
+                  Hola <span className='text-white fw-bold'>{userData?.name}</span>, completa los datos para tu plano.
                 </p>
 
                 <form onSubmit={handleSubmit}>
@@ -226,42 +227,54 @@ export default function PedidoEspecialClientePage() {
                     </div>
 
                     {/* Inputs de Texto */}
-                    <div className="col-12">
-                       {/* Campo Dueño */}
-                      <input 
-                        type="text"
-                        name="ownerName"
-                        style={inputStyle}
-                        className="form-control shadow-none"
-                        onChange={handleFormChange}
-                        placeholder="NOMBRE DEL DUEÑO"
-                        required 
-                      />
-                    </div>
+                    <hr className="border-light opacity-50 my-3" />
+                    <div className='row'>
+                      <div className="col-md-6">
+                        <input
+                          type="text"
+                          name="ownerName"
+                          style={inputStyle}
+                          className="form-control shadow-none"
+                          onChange={handleFormChange}
+                          placeholder="NOMBRE DEL DUEÑO"
+                          required
+                        />
+                      </div>
 
+                      <div className="col-md-6">
+                        <input
+                          type="text"
+                          name="paymentCode"
+                          style={inputStyle}
+                          className="form-control shadow-none"
+                          onChange={handleFormChange}
+                          placeholder="CÓD. DE PAGO"
+                        />
+                      </div>
+                    </div>
                     <div className="col-12">
                       {/* Campo Dirección */}
-                      <input 
+                      <input
                         type="text"
                         name="direction"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleFormChange}
                         placeholder="DIRECCIÓN DEL PLANO"
-                        required 
+                        required
                       />
                     </div>
 
                     <div className="col-12">
                       {/* Campo Ubicación */}
-                      <input 
+                      <input
                         type="text"
                         name="ubication"
                         style={inputStyle}
                         className="form-control shadow-none"
                         onChange={handleFormChange}
                         placeholder="UBICACIÓN / COORDENADAS"
-                        required 
+                        required
                       />
                     </div>
 
