@@ -3,7 +3,9 @@ import { Outlet, Link, NavLink } from 'react-router-dom';
 import fondoNav from '../assets/fondo-nav.png';
 import logoUnitec from '../assets/logo-naranja.png'; // <-- Tu logo naranja
 import fondoCrud from '../assets/FonOp2.png'
+
 const AdminSidebar = () => {
+
   return (
     <div
       className="d-flex flex-column flex-shrink-0 text-white vh-100"
@@ -65,7 +67,7 @@ const AdminSidebar = () => {
           </NavLink>
         </li>
 
-        
+
         <li className="nav-item flex-fill nav-rect-vertical">
           <NavLink to="/admin/pedidos-especiales" className="nav-link text-white fs-5">
             <i className="bi bi-file-earmark-text me-3"></i>
@@ -128,15 +130,15 @@ const AdminSidebar = () => {
 // Layout Principal
 export default function AdminLayout() {
   return (
-    <div /*style={{ display: 'flex' }}*/className="d-flex vh-100 overflow-hidden">
+    <div /*style={{ display: 'flex' }}*/ className="d-flex vh-100 overflow-hidden">
       <AdminSidebar />
 
       {/* Área de Contenido Principal */}
       <main
-        className="flex-grow-1 p-0"
+        className="flex-grow-1 p-0 scrollbar-transparent"
         style={{
           minHeight: '100vh',
-overflowY: 'auto',
+          overflowY: 'auto',
           // --- AQUI ESTÁ LA MAGIA DEL FONDO ---
           backgroundImage: `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)),url(${fondoCrud})`, // Usa la variable que importaste
           backgroundSize: 'cover',

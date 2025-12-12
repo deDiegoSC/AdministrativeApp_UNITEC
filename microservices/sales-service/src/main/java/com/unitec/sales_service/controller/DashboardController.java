@@ -11,9 +11,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +23,27 @@ import java.util.Map;
 @RestController
 @RequestMapping("/dashboard")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 @Tag(name = "Dashboard Analytics", description = "Datos agregados para gráficos y KPIs")
 public class DashboardController {
 
     private final SaleRepository saleRepository;
 
+    @Operation(summary = "Totales por día (Semana actual Lun-Dom)",
+            description = "Devuelve los totales de lunes a domingo de la semana actual. Los días sin ventas aparecen vacíos.")
+    @GetMapping("/current-week-totals")
+    public ResponseEntity<List<SalesByDate>> getCurrentWeekTotals() {
+        // Obtener el lunes de la semana actual
+        LocalDate today = LocalDate.now();
+        LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate sunday = monday.plusDays(6);
+
+        // Convertir a LocalDateTime
+        LocalDateTime start = monday.atStartOfDay();
+        LocalDateTime end = sunday.atTime(23, 59, 59);
+
+        List<SalesByDate> weekData = saleRepository.findSalesGroupedByDateInRange(start, end);
+        return ResponseEntity.ok(weekData);
+    }
     @Operation(summary = "Ventas por Fecha (Gráfico de Línea)",
             description = "Obtiene las ventas agrupadas por día. Soporta filtros rápidos: week, month, year.")
     @GetMapping("/sales-by-date")
