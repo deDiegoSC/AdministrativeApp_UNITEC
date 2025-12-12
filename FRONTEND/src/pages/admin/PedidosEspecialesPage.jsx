@@ -9,6 +9,7 @@ import {
 } from '../../services/orderRequestsService';
 import { getUserId, getAllUsers } from '../../services/userService';
 import { getOrdersId, getAllOrders } from '../../services/orderService';
+import { bucleSalesSync } from '../../services/salesService';
 
 
 const emptyForm = {
@@ -118,7 +119,9 @@ export default function PedidosEspecialesPage() {
 
       setPlanos(planosData);      // ✅ Solo para la tabla
       setClientes(clientesData);  // ✅ Solo para la tabla
-
+      
+      await bucleSalesSync();
+      
     } catch (error) {
       console.error("Error cargando los pedidos:", error);
       toast.error("Error al cargar la lista de pedidos.");
@@ -132,6 +135,7 @@ export default function PedidosEspecialesPage() {
       toast.success('Estado actualizado correctamente');
       closeStatusModal();
       loadPedidos(); // Recarga la tabla
+
     } catch (error) {
       console.error('Error actualizando estado:', error);
       toast.error('Error al actualizar el estado');

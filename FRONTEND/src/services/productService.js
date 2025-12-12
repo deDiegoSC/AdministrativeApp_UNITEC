@@ -4,7 +4,7 @@ import api from '../api/axiosConfig';
 // Ejemplo con prefijo: '/ms-productos/api/productos'
 // Ejemplo directo: '/api/productos'
 const PRODUCT_URL = '/api/products'; 
-const IMPRESSIONS_URL = '/api/products/impressions'
+const IMPRESSIONS_URL = '/api/products/impressions';
 
 export const getAllProducts = async () => {
   const response = await api.get(PRODUCT_URL);

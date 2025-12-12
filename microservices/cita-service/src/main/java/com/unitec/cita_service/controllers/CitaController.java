@@ -30,7 +30,7 @@ public class CitaController {
     }
 
     @Operation( summary = "Obtener las citas en base al id del cliente")
-    @GetMapping("/client/{clientId}")
+    @GetMapping("/client/id/{clientId}")
     public ResponseEntity<List<Cita>> getCitasByClient(@PathVariable Long clientId) {
         return ResponseEntity.ok(citaService.getCitasByClientId(clientId));
     }

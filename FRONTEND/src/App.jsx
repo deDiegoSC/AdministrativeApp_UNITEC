@@ -13,6 +13,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import CitaClientePage from './pages/public/CitaClientePage';
 import PedidoEspecialClientePage from './pages/public/PedidoEspecialClientePage';
+import ProfilePage from './pages/public/ProfilePage';
 // administrador 
 import AdminDashboard from './pages/admin/AdminDashboard';
 import BoletaPage from './pages/admin/BoletaPage';
@@ -46,6 +47,7 @@ function App() {
             <Route index element={<HomePage />} />
             <Route path="solicitar-cita" element={<CitaClientePage />} />
             <Route path="solicitar-pedido-especial" element={<PedidoEspecialClientePage />} />
+            <Route path="mi-perfil" element={<ProfilePage />} />
           </Route>
 
 
