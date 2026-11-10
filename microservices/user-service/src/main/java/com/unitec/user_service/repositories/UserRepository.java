@@ -23,4 +23,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT COUNT(u) FROM User u WHERE u.enabled = :enabled")
     long countByEnabledStatus(@Param("enabled") Boolean enabled);
+
+    Optional<User> findByVerificationToken(String token);
 }

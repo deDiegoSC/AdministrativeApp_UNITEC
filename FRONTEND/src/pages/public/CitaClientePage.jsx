@@ -6,7 +6,7 @@ import { createCita } from '../../services/citasService';
 // 👇 1. IMPORTAMOS EL SERVICIO
 import { getUserEmail } from '../../services/userService';
 
-import imagenTopo from '../../assets/servicioplano.png';;
+import imagenTopo from '../../assets/servicioplano.png';
 import ubiServi from '../../assets/ubicacion.png';
 
 export default function CitaClientePage() {
@@ -30,8 +30,10 @@ export default function CitaClientePage() {
 
   const [isLoadingUser, setIsLoadingUser] = useState(true);
 
-  // 2. EFECTO: Cargar datos FRESCOS al entrar
+  // 2. EFECTO: Posicionar arriba y cargar datos FRESCOS al entrar
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
     const fetchUserData = async () => {
       // a. Obtenemos el email guardado en el login
       const storedUser = localStorage.getItem('user');
@@ -118,7 +120,7 @@ export default function CitaClientePage() {
     opacity: 0.7,
     cursor: 'default',
     borderBottom: '1px dotted rgba(255, 255, 255, 0.3)',
-    color: '#ddd' // Un poco más gris para diferenciar
+    color: '#ddd'
   };
 
   const labelStyle = {
@@ -148,7 +150,7 @@ export default function CitaClientePage() {
 
             {/* 1. COLUMNA IZQUIERDA: FORMULARIO */}
             <div
-              className="col-lg-7 p-5"
+              className="col-lg-7 p-4 p-md-5"
               style={{ backgroundColor: 'rgba(33, 37, 41, 0.70)' }}
             >
               <h2 className="text-white fw-bold mb-1">PROPÓN TU CITA A CAMPO</h2>

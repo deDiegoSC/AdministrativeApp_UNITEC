@@ -13,30 +13,40 @@ import img4 from '../assets/animacion.png';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [unverifiedEmail, setUnverifiedEmail] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  
-  try {
-    // Llamamos al login y esperamos el rol de respuesta
-    const userRole = await login(email, password);
-    
-    toast.success("¡Bienvenido!");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setUnverifiedEmail(false);
 
-    // REDIRECCIÓN SEGÚN ROL
-    if (userRole === 'ROLE_ADMIN' || userRole === 'ROLE_BOSS') {
-      navigate('/admin/dashboard'); // Al ERP
-    } else {
-      navigate('/'); // Al Home (Cliente)
+    try {
+      // Llamamos al login y esperamos el rol de respuesta
+      const userRole = await login(email, password);
+
+      toast.success('¡Bienvenido!');
+
+      // REDIRECCIÓN SEGÚN ROL
+      if (userRole === 'ROLE_ADMIN' || userRole === 'ROLE_BOSS' || userRole === 'ADMIN' || userRole === 'BOSS') {
+        navigate('/admin/dashboard'); // Al ERP
+      } else {
+        navigate('/'); // Al Home (Cliente)
+      }
+    } catch (error) {
+      console.error(error);
+      const status = error.response?.status;
+      const code = error.response?.data?.code;
+      const backendMessage = error.response?.data?.message;
+
+      if (status === 403 || code === 'EMAIL_NOT_VERIFIED' || (backendMessage && backendMessage.toLowerCase().includes('verificar'))) {
+        setUnverifiedEmail(true);
+        toast.error(backendMessage || 'Debes verificar tu correo electrónico antes de iniciar sesión.');
+      } else {
+        toast.error(backendMessage || 'Credenciales incorrectas o error de conexión');
+      }
     }
-
-  } catch (error) {
-    console.error(error);
-    toast.error("Credenciales incorrectas o error de conexión");
-  }
-};
+  };
 
   // --- ESTILOS REUTILIZABLES ---
   const styles = {
@@ -61,7 +71,7 @@ const handleSubmit = async (e) => {
     formColumn: {
       backgroundColor: 'rgba(33, 37, 41, 0.50)',
       backdropFilter: 'blur(10px)',
-    }
+    },
   };
 
   return (
@@ -72,7 +82,7 @@ const handleSubmit = async (e) => {
         '--img2': `url(${img2})`,
         '--img3': `url(${img3})`,
         '--img4': `url(${img4})`,
-        padding: '40px 0'
+        padding: '40px 0',
       }}
     >
       {/* Overlay Oscuro */}
@@ -81,7 +91,6 @@ const handleSubmit = async (e) => {
       <div className="container position-relative" style={{ zIndex: 1, maxWidth: '900px' }}>
         <div className="card border-0 shadow-lg overflow-hidden rounded-0 bg-transparent">
           <div className="row g-0">
-
             {/* --- COLUMNA DERECHA (BRANDING) --- */}
             <div className="col-lg-6 d-none d-lg-flex align-items-center justify-content-center position-relative">
               <img
@@ -110,11 +119,22 @@ const handleSubmit = async (e) => {
 
             {/* --- COLUMNA IZQUIERDA (FORMULARIO) --- */}
             <div className="col-lg-6 p-5 d-flex flex-column justify-content-center" style={styles.formColumn}>
-
               <div className="mb-4">
                 <h3 className="text-white fw-bold mb-1">BIENVENIDO</h3>
                 <p className="text-white-50">Inicia sesión para continuar.</p>
               </div>
+
+              {unverifiedEmail && (
+                <div className="alert alert-warning rounded-0 border-0 mb-4" role="alert">
+                  <div className="fw-bold mb-1">Correo pendiente de verificación</div>
+                  <div className="small mb-2">
+                    Revisa tu bandeja de entrada o solicita un nuevo enlace de activación.
+                  </div>
+                  <Link to="/resend-verification" className="btn btn-sm btn-dark rounded-0 fw-bold">
+                    Reenviar correo de verificación
+                  </Link>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit}>
                 {/* EMAIL */}
@@ -155,16 +175,20 @@ const handleSubmit = async (e) => {
               </form>
 
               <div className="text-center mt-4">
-                <p className="text-white-50 mb-0" style={{ fontSize: '0.9rem' }}>
-                  ¿No tienes una cuenta? <br />
+                <p className="text-white-50 mb-2" style={{ fontSize: '0.9rem' }}>
+                  ¿No tienes una cuenta?{' '}
                   <Link to="/register" className="text-white fw-bold text-decoration-none">
                     Regístrate aquí
                   </Link>
                 </p>
+                <p className="text-white-50 mb-0" style={{ fontSize: '0.85rem' }}>
+                  ¿No recibiste el correo de activación?{' '}
+                  <Link to="/resend-verification" className="text-warning fw-bold text-decoration-none">
+                    Reenviar verificación
+                  </Link>
+                </p>
               </div>
-
             </div>
-
           </div>
         </div>
       </div>

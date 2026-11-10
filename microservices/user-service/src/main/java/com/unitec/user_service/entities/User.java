@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -36,12 +37,25 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ERole role; // ✅ UN SOLO ROL por usuario
+    private ERole role;
 
     @Column(nullable = false)
     private LocalDate dateC;
 
     private String phone;
+
+    // ========== CAMPOS PARA VERIFICACIÓN DE EMAIL ==========
+
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
+    @Column(name = "verification_token", length = 100)
+    private String verificationToken;
+
+    @Column(name = "verification_token_expiry")
+    private LocalDateTime verificationTokenExpiry;
+
+    // ========================================================
 
     @PrePersist
     public void prePersist() {
@@ -53,6 +67,9 @@ public class User {
         }
         if (this.role == null) {
             this.role = ERole.USER;
+        }
+        if (this.emailVerified == null) {
+            this.emailVerified = false;
         }
     }
 }

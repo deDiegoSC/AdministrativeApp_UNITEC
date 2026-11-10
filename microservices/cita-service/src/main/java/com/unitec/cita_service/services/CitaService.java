@@ -20,7 +20,11 @@ public class CitaService {
     private CitaRepository citaRepository;
 
     public List<Cita> getAllCitasForEmployee() {
-        return citaRepository.findAll();
+        return citaRepository.findAllFilteredAndOrdered(null, null, null);
+    }
+
+    public List<Cita> getFilteredCitasForEmployee(ECitaStatus status, LocalDateTime startDate, LocalDateTime endDate) {
+        return citaRepository.findAllFilteredAndOrdered(status, startDate, endDate);
     }
 
     @Transactional
@@ -112,6 +116,7 @@ public class CitaService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Cita no encontrada con id: " + id));
     }
+
     public List<Cita> getCitasByClientEmail(String email) {
         return citaRepository.findByClientEmail(email);
     }
@@ -151,6 +156,7 @@ public class CitaService {
     public long getCountByStatus(ECitaStatus status) {
         return citaRepository.countByStatus(status);
     }
+
     //CONTAR TODAS LAS CITAS CON IN_REVIEW, APPROVED, PAID
     public long getCountOfActiveCitas() {
         List<ECitaStatus> activeStatuses = Arrays.asList(
@@ -168,9 +174,6 @@ public class CitaService {
         if (cita.getStatus() != ECitaStatus.IN_REVIEW) {
             throw new IllegalStateException("Solo se pueden editar citas 'IN_REVIEW'.");
         }
-
-        // LÓGICA DE ACTUALIZACIÓN PARCIAL:
-        // Solo actualizamos si el campo en el request NO es null
 
         if (request.getClientName() != null) {
             cita.setClientName(request.getClientName());

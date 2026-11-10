@@ -30,29 +30,56 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(authz -> {
-
                     authz.pathMatchers(org.springframework.http.HttpMethod.OPTIONS).permitAll();
+
+                    // Swagger
                     authz.pathMatchers(
-                            "/api/*/v3/api-docs/**",    // Cubre /api/users/..., /api/products/... (un nivel)
+                            "/api/*/v3/api-docs/**",
                             "/api/*/swagger-ui/**",
                             "/api/*/swagger-ui.html"
                     ).permitAll();
+
+                    // Auth
                     authz.pathMatchers("/api/auth/login", "/api/auth/test").permitAll();
+
+                    // ========== RUTAS DE VERIFICACIÓN (PÚBLICAS) ==========
+                    authz.pathMatchers(
+                            org.springframework.http.HttpMethod.GET,
+                            "/api/users/verify-email"
+                    ).permitAll();
+
+                    authz.pathMatchers(
+                            org.springframework.http.HttpMethod.POST,
+                            "/api/users/resend-verification"
+                    ).permitAll();
+                    // ======================================================
+
+                    // Productos (lectura pública)
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll();
+
+                    // Registro público
                     authz.pathMatchers(org.springframework.http.HttpMethod.POST, "/api/users/register").permitAll();
+
+                    // Usuarios autenticados
                     authz.pathMatchers(org.springframework.http.HttpMethod.GET, "/api/users/**").hasAnyRole("USER", "ADMIN", "BOSS");
                     authz.pathMatchers(org.springframework.http.HttpMethod.PATCH, "/api/users/profile/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
+                    // Administración de productos
                     authz.pathMatchers("/api/products/**").hasAnyRole("ADMIN", "BOSS");
 
+                    // Administración de usuarios
                     authz.pathMatchers("/api/users/**").hasAnyRole("ADMIN", "BOSS");
 
+                    // Citas
                     authz.pathMatchers("/api/citas/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
+                    // Órdenes
                     authz.pathMatchers("/api/orders/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
+                    // Facturas
                     authz.pathMatchers("/api/invoices/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
+                    // Ventas
                     authz.pathMatchers("/api/sales/**").hasAnyRole("USER", "ADMIN", "BOSS");
 
                     authz.anyExchange().authenticated();
@@ -68,7 +95,6 @@ public class SecurityConfig {
 
                             Collection<GrantedAuthority> authorities = roles.stream()
                                     .map(role -> {
-                                        // Limpiar ROLE_ duplicado
                                         String cleanRole = role.replace("ROLE_", "");
                                         return "ROLE_" + cleanRole;
                                     })

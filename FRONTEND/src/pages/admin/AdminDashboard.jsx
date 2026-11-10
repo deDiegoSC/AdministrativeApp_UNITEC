@@ -59,9 +59,7 @@ export default function AdminDashboard() {
 
   // Función actualizada: Días fijos Lunes a Sábado de la semana actual
   const processSalesData = (data) => {
-    // 1. Obtener fecha actual y calcular el Lunes de esta semana
     const now = new Date();
-    // Ajustar para obtener el lunes (Si es domingo (0), restamos 6 días)
     const dayOfWeek = now.getDay();
     const distanceToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     
@@ -72,25 +70,21 @@ export default function AdminDashboard() {
     const fixedDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
     const result = [];
 
-    // 2. Iterar solo 6 días (Lunes a Sábado)
     for (let i = 0; i < 6; i++) {
         const currentDate = new Date(monday);
         currentDate.setDate(monday.getDate() + i);
         
-        // Formatear a YYYY-MM-DD para comparar con los datos del backend
-        // Usamos una técnica segura para evitar problemas de zona horaria al convertir a string
         const year = currentDate.getFullYear();
         const month = String(currentDate.getMonth() + 1).padStart(2, '0');
         const day = String(currentDate.getDate()).padStart(2, '0');
         const dateStr = `${year}-${month}-${day}`;
 
-        // Buscar si hay datos para esa fecha
         const found = data ? data.find(d => d.saleDate === dateStr) : null;
 
         result.push({
             date: dateStr,
-            label: fixedDays[i], // Etiqueta fija
-            value: found ? found.totalAmount : 0 // Valor real o 0 por defecto
+            label: fixedDays[i],
+            value: found ? found.totalAmount : 0
         });
     }
 
@@ -118,24 +112,38 @@ export default function AdminDashboard() {
       // Procesar datos para el gráfico (Lunes-Sábado con relleno de 0)
       setChartData(processSalesData(dailySalesData));
 
-      // Notificaciones
-      const recentOrders = pedidosData.slice(-3).map(p => ({
-        type: 'order',
-        msg: `Nuevo pedido de ${p.ownerName}`,
-        date: p.requestDate,
-        icon: 'bi-file-earmark-text',
-        color: 'bg-info'
-      }));
+      // Notificaciones (ordenadas de más reciente a más antigua)
+      const recentOrders = [...pedidosData]
+        .sort((a, b) => new Date(b.requestDate || 0) - new Date(a.requestDate || 0))
+        .slice(0, 3)
+        .map(p => ({
+          type: 'order',
+          msg: `Nuevo pedido de ${p.ownerName}`,
+          sub: p.direction ? `Ubicación: ${p.direction}` : null,
+          date: p.requestDate ? p.requestDate.split('T')[0] : '',
+          rawDate: p.requestDate || '',
+          icon: 'bi-file-earmark-text',
+          color: 'bg-info'
+        }));
 
-      const recentCitas = citasData.slice(-3).map(c => ({
-        type: 'cita',
-        msg: `Cita solicitada por ${c.clientName}`,
-        date: c.requestedDate ? c.requestedDate.split('T')[0] : '',
-        icon: 'bi-calendar-check',
-        color: 'bg-warning'
-      }));
+      const recentCitas = [...citasData]
+        .sort((a, b) => new Date(b.requestedDate || 0) - new Date(a.requestedDate || 0))
+        .slice(0, 3)
+        .map(c => ({
+          type: 'cita',
+          msg: `Cita solicitada por ${c.clientName}`,
+          sub: c.location ? `${c.location}${c.details ? ` — ${c.details}` : ''}` : c.details,
+          date: c.requestedDate ? c.requestedDate.split('T')[0] : '',
+          rawDate: c.requestedDate || '',
+          icon: 'bi-calendar-check',
+          color: 'bg-warning'
+        }));
 
-      setNotifications([...recentOrders, ...recentCitas].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5));
+      setNotifications(
+        [...recentOrders, ...recentCitas]
+          .sort((a, b) => new Date(b.rawDate) - new Date(a.rawDate))
+          .slice(0, 5)
+      );
 
     } catch (error) {
       console.error("Error cargando dashboard:", error);
@@ -170,7 +178,7 @@ export default function AdminDashboard() {
 
       <div className="row g-4">
         {/* GRÁFICO DE VENTAS (RECHARTS) */}
-        <div className="col-lg-8">
+        <div className="col-xl-7 col-lg-7">
           <div className="card shadow mb-4 h-100 border-0 text-white"
             style={{ backgroundColor: 'rgba(20, 20, 20, 0.7)', backdropFilter: 'blur(10px)' }}>
             <div className="card-header py-3 bg-transparent border-secondary d-flex justify-content-between align-items-center">
@@ -184,7 +192,6 @@ export default function AdminDashboard() {
                 {loading ? (
                     <div className="d-flex justify-content-center align-items-center h-100 text-white-50">Cargando gráfico...</div>
                 ) : (
-                    // 👇 IMPLEMENTACIÓN RECHARTS
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
@@ -198,7 +205,7 @@ export default function AdminDashboard() {
                                 stroke="rgba(255,255,255,0.5)" 
                                 tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 12 }}
                                 axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
-                                tickFormatter={(value) => `S/ ${value}`} // Formato Moneda
+                                tickFormatter={(value) => `S/ ${value}`}
                             />
                             <Tooltip 
                                 contentStyle={{ backgroundColor: '#212529', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '8px' }}
@@ -222,8 +229,8 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* NOTIFICACIONES */}
-        <div className="col-lg-4">
+        {/* NOTIFICACIONES / ACTIVIDAD RECIENTE */}
+        <div className="col-xl-5 col-lg-5">
           <div className="card shadow mb-4 h-100 border-0 text-white"
             style={{ backgroundColor: 'rgba(20, 20, 20, 0.7)', backdropFilter: 'blur(10px)' }}>
             <div className="card-header py-3 bg-transparent border-secondary">
@@ -236,18 +243,25 @@ export default function AdminDashboard() {
               <ul className="list-group list-group-flush bg-transparent">
                 {notifications.length > 0 ? (
                   notifications.map((notif, index) => (
-                    <li key={index} className="list-group-item bg-transparent text-white border-secondary d-flex align-items-center p-3">
-                      <div className={`rounded-circle ${notif.color} p-2 me-3 d-flex align-items-center justify-content-center`} style={{ width: 40, height: 40, minWidth: 40 }}>
+                    <li key={index} className="list-group-item bg-transparent text-white border-secondary d-flex align-items-start p-3">
+                      <div className={`rounded-circle ${notif.color} p-2 me-3 mt-1 d-flex align-items-center justify-content-center flex-shrink-0`} style={{ width: 42, height: 42, minWidth: 42 }}>
                         <i className={`bi ${notif.icon} text-white`}></i>
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div className="small text-white-50 d-flex justify-content-between">
-                          <span>{notif.type === 'order' ? 'Nuevo Pedido' : 'Solicitud Cita'}</span>
-                          <span>{notif.date}</span>
+                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                        <div className="small text-white-50 d-flex justify-content-between align-items-center mb-1 gap-2">
+                          <span className="badge bg-white bg-opacity-10 text-white-50 fw-normal">
+                            {notif.type === 'order' ? 'Nuevo Pedido' : 'Solicitud Cita'}
+                          </span>
+                          <span className="flex-shrink-0">{notif.date}</span>
                         </div>
-                        <span className="fw-bold d-block text-truncate" style={{ maxWidth: '200px' }}>
+                        <div className="fw-bold text-white" style={{ wordBreak: 'break-word', lineHeight: '1.35' }}>
                           {notif.msg}
-                        </span>
+                        </div>
+                        {notif.sub && (
+                          <div className="small text-white-50 mt-1" style={{ wordBreak: 'break-word', lineHeight: '1.3' }}>
+                            {notif.sub}
+                          </div>
+                        )}
                       </div>
                     </li>
                   ))

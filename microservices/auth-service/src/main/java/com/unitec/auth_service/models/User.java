@@ -21,4 +21,6 @@ public class User {
     private String role;
     private LocalDate dateC;
     private String phone;
+
+    private Boolean emailVerified;
 }

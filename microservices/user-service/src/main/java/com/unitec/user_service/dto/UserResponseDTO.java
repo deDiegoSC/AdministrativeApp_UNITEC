@@ -20,6 +20,7 @@ public class UserResponseDTO {
     private String password;
     private String phone;
     private Boolean enabled;
+    private Boolean emailVerified;
     private ERole role;
     private LocalDate dateC;
 }
