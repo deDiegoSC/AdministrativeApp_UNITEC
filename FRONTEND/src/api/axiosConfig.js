@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = 'http://localhost:8090';
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8090';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -8,18 +8,14 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
-// --- INTERCEPTOR (LA MAGIA) ---
-// Antes de que salga cualquier petición, Axios ejecuta esto:
+
+// --- INTERCEPTOR ---
 api.interceptors.request.use(
   (config) => {
-    // 1. Busca el token en el "bolsillo" (localStorage)
     const token = localStorage.getItem('token');
-    
-    // 2. Si existe, se lo pega a la petición como un pase VIP
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
     return config;
   },
   (error) => {

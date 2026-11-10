@@ -15,6 +15,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -53,7 +54,11 @@ public class SecurityConfig {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Value("${AUTH_ISSUER_URI:http://127.0.0.1:9100}")
+    private String issuerUri;
+
     private static final KeyPair keyPair = generateRsaKey();
+
     @Bean
     @Order(1)
     SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -85,12 +90,10 @@ public class SecurityConfig {
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests((authorize) -> authorize
-                        // ⭐ Permitir endpoints REST sin autenticación
                         .requestMatchers("/login", "/test", "/validate").permitAll()
                         .anyRequest().authenticated()
                 )
                 .csrf(csrf -> csrf.disable())
-                // ⭐ IMPORTANTE: Deshabilitar form login para que no intercepte /login
                 .formLogin(form -> form.disable())
                 .userDetailsService(userDetailsService);
 
@@ -155,7 +158,9 @@ public class SecurityConfig {
 
     @Bean
     AuthorizationServerSettings authorizationServerSettings() {
-        return AuthorizationServerSettings.builder().build();
+        return AuthorizationServerSettings.builder()
+                .issuer(issuerUri)
+                .build();
     }
 
     @Bean
@@ -163,10 +168,10 @@ public class SecurityConfig {
         return context -> {
             if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
                 Authentication principal = context.getPrincipal();
-                if (principal.getPrincipal() instanceof CustomUserDetails) {//AGREGADO
+                if (principal.getPrincipal() instanceof CustomUserDetails) {
                     CustomUserDetails user = (CustomUserDetails) principal.getPrincipal();
                     context.getClaims().claim("userId", user.getId());
-                }//AGREGADP TODO
+                }
                 context.getClaims().claim("roles",
                         principal.getAuthorities().stream()
                                 .map(GrantedAuthority::getAuthority)

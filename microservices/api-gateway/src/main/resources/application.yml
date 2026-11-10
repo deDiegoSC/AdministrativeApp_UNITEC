@@ -24,7 +24,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://127.0.0.1:9100
+          issuer-uri: ${AUTH_ISSUER_URI:http://127.0.0.1:9100}
       client:
         registration:
           client-app:
@@ -32,14 +32,14 @@ spring:
             client-id: gateway-app
             client-secret: 12345
             authorization-grant-type: authorization_code
-            redirect-uri: http://127.0.0.1:8090/authorized
+            redirect-uri: ${GATEWAY_PUBLIC_URL:http://127.0.0.1:8090}/authorized
             scope:
               - openid
               - profile
             client-name: client-app
         provider:
           spring:
-            issuer-uri: http://127.0.0.1:9100
+            issuer-uri: ${AUTH_ISSUER_URI:http://127.0.0.1:9100}
 
   cloud:
     gateway:

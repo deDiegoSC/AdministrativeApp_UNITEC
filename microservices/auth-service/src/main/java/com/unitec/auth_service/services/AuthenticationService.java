@@ -8,6 +8,7 @@ import com.unitec.auth_service.security.CustomUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
@@ -33,6 +34,9 @@ public class AuthenticationService {
 
     @Autowired
     private JWKSource<SecurityContext> jwkSource;
+
+    @Value("${AUTH_ISSUER_URI:http://127.0.0.1:9100}")
+    private String issuerUri;
 
     public LoginResponse authenticate(LoginRequest request) {
         logger.info("Intentando autenticar usuario: {}", request.getEmail());
@@ -75,7 +79,6 @@ public class AuthenticationService {
                     .build();
 
         } catch (DisabledException e) {
-            // Capturamos específicamente el error de email no verificado
             logger.error("Email no verificado para: {}", request.getEmail());
             throw e;
         }
@@ -90,7 +93,7 @@ public class AuthenticationService {
                 .collect(Collectors.toList());
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("http://127.0.0.1:9100")
+                .issuer(issuerUri)
                 .issuedAt(now)
                 .expiresAt(expiry)
                 .subject(userDetails.getUsername())
