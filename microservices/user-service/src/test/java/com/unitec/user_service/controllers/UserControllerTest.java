@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @DisplayName("UserController Integration Tests")
 class UserControllerTest {
 
@@ -50,7 +52,7 @@ class UserControllerTest {
         testUserDTO.setDni("12345678");
         testUserDTO.setEmail("juan@test.com");
         testUserDTO.setPassword("password123");
-        testUserDTO.setPhone("555-1234");
+        testUserDTO.setPhone("987654321");
         testUserDTO.setRole(ERole.USER);
 
         testUserResponse = UserResponseDTO.builder()
@@ -58,8 +60,9 @@ class UserControllerTest {
                 .name("Juan Perez")
                 .dni("12345678")
                 .email("juan@test.com")
-                .phone("555-1234")
+                .phone("987654321")
                 .enabled(true)
+                .emailVerified(true)
                 .role(ERole.USER)
                 .dateC(LocalDate.now())
                 .build();
@@ -68,10 +71,8 @@ class UserControllerTest {
     @Test
     @DisplayName("POST / - Crear usuario exitosamente")
     void givenUserObject_whenCreateUser_thenReturnCreated() throws Exception {
-        // Given
         given(userService.save(any(UserDTO.class))).willReturn(testUserResponse);
 
-        // When & Then
         mockMvc.perform(post("/")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(testUserDTO)))
@@ -87,11 +88,9 @@ class UserControllerTest {
     @Test
     @DisplayName("POST / - Crear usuario con email duplicado")
     void givenDuplicateEmail_whenCreateUser_thenReturnBadRequest() throws Exception {
-        // Given
         given(userService.save(any(UserDTO.class)))
                 .willThrow(new IllegalStateException("El email ya está registrado"));
 
-        // When & Then
         mockMvc.perform(post("/")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(testUserDTO)))
@@ -103,7 +102,6 @@ class UserControllerTest {
     @Test
     @DisplayName("GET / - Obtener todos los usuarios")
     void whenGetAllUsers_thenReturnUsersList() throws Exception {
-        // Given
         UserResponseDTO user2 = UserResponseDTO.builder()
                 .id(2L)
                 .name("Maria Lopez")
@@ -115,7 +113,6 @@ class UserControllerTest {
         List<UserResponseDTO> users = Arrays.asList(testUserResponse, user2);
         given(userService.findAll()).willReturn(users);
 
-        // When & Then
         mockMvc.perform(get("/"))
                 .andDo(print())
                 .andExpect(status().isOk())
@@ -127,10 +124,8 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /{id} - Obtener usuario por ID existente")
     void givenUserId_whenGetById_thenReturnUser() throws Exception {
-        // Given
         given(userService.findById(1L)).willReturn(testUserResponse);
 
-        // When & Then
         mockMvc.perform(get("/{id}", 1L))
                 .andDo(print())
                 .andExpect(status().isOk())
@@ -142,11 +137,9 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /{id} - Buscar usuario inexistente")
     void givenNonExistingId_whenGetById_thenReturnNotFound() throws Exception {
-        // Given
         given(userService.findById(99L))
                 .willThrow(new jakarta.persistence.EntityNotFoundException("Usuario no encontrado con id: 99"));
 
-        // When & Then
         mockMvc.perform(get("/{id}", 99L))
                 .andDo(print())
                 .andExpect(status().isNotFound());
@@ -155,18 +148,17 @@ class UserControllerTest {
     @Test
     @DisplayName("PUT /{id} - Actualizar usuario exitosamente")
     void givenUpdatedUser_whenUpdate_thenReturnUpdatedUser() throws Exception {
-        // Given
         UserUpdateDTO updateDTO = new UserUpdateDTO();
         updateDTO.setName("Juan Perez Actualizado");
         updateDTO.setEmail("juan.nuevo@test.com");
-        updateDTO.setPhone("555-9999");
+        updateDTO.setPhone("987654999");
 
         UserResponseDTO updatedResponse = UserResponseDTO.builder()
                 .id(1L)
                 .name("Juan Perez Actualizado")
                 .dni("12345678")
                 .email("juan.nuevo@test.com")
-                .phone("555-9999")
+                .phone("987654999")
                 .enabled(true)
                 .role(ERole.USER)
                 .dateC(LocalDate.now())
@@ -174,7 +166,6 @@ class UserControllerTest {
 
         given(userService.update(eq(1L), any(UserUpdateDTO.class))).willReturn(updatedResponse);
 
-        // When & Then
         mockMvc.perform(put("/{id}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateDTO)))
@@ -187,14 +178,12 @@ class UserControllerTest {
     @Test
     @DisplayName("PUT /{id} - Actualizar usuario inexistente")
     void givenNonExistingUser_whenUpdate_thenReturnNotFound() throws Exception {
-        // Given
         UserUpdateDTO updateDTO = new UserUpdateDTO();
         updateDTO.setName("Test");
 
         given(userService.update(eq(99L), any(UserUpdateDTO.class)))
                 .willThrow(new jakarta.persistence.EntityNotFoundException("Usuario no encontrado con id: 99"));
 
-        // When & Then
         mockMvc.perform(put("/{id}", 99L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateDTO)))
@@ -205,10 +194,8 @@ class UserControllerTest {
     @Test
     @DisplayName("DELETE /{id} - Eliminar usuario exitosamente")
     void givenUserId_whenDelete_thenReturnNoContent() throws Exception {
-        // Given
         willDoNothing().given(userService).delete(1L);
 
-        // When & Then
         mockMvc.perform(delete("/{id}", 1L))
                 .andDo(print())
                 .andExpect(status().isNoContent());
@@ -217,12 +204,10 @@ class UserControllerTest {
     @Test
     @DisplayName("DELETE /{id} - Eliminar usuario inexistente")
     void givenNonExistingId_whenDelete_thenReturnNotFound() throws Exception {
-        // Given
         willThrow(new jakarta.persistence.EntityNotFoundException("Usuario no encontrado con id: 99"))
                 .given(userService)
                 .delete(99L);
 
-        // When & Then
         mockMvc.perform(delete("/{id}", 99L))
                 .andDo(print())
                 .andExpect(status().isNotFound());
@@ -231,10 +216,8 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /email/{email} - Buscar usuario por email")
     void givenEmail_whenGetByEmail_thenReturnUser() throws Exception {
-        // Given
         given(userService.findByEmail("juan@test.com")).willReturn(testUserResponse);
 
-        // When & Then
         mockMvc.perform(get("/email/{email}", "juan@test.com"))
                 .andDo(print())
                 .andExpect(status().isOk())
@@ -245,11 +228,9 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /email/{email} - Email no encontrado")
     void givenNonExistingEmail_whenGetByEmail_thenReturnNotFound() throws Exception {
-        // Given
         given(userService.findByEmail("noexiste@test.com"))
                 .willThrow(new jakarta.persistence.EntityNotFoundException("Usuario no encontrado con email: noexiste@test.com"));
 
-        // When & Then
         mockMvc.perform(get("/email/{email}", "noexiste@test.com"))
                 .andDo(print())
                 .andExpect(status().isNotFound());
@@ -258,10 +239,8 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /dni/{dni} - Buscar usuario por DNI")
     void givenDni_whenGetByDni_thenReturnUser() throws Exception {
-        // Given
         given(userService.findByDni("12345678")).willReturn(testUserResponse);
 
-        // When & Then
         mockMvc.perform(get("/dni/{dni}", "12345678"))
                 .andDo(print())
                 .andExpect(status().isOk())
@@ -272,25 +251,21 @@ class UserControllerTest {
     @Test
     @DisplayName("GET /dni/{dni} - DNI no encontrado")
     void givenNonExistingDni_whenGetByDni_thenReturnNotFound() throws Exception {
-        // Given
         given(userService.findByDni("99999999"))
                 .willThrow(new jakarta.persistence.EntityNotFoundException("Usuario no encontrado con DNI: 99999999"));
 
-        // When & Then
         mockMvc.perform(get("/dni/{dni}", "99999999"))
                 .andDo(print())
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("GET /role/users - Obtener usuarios con solo ROLE_USER")
+    @DisplayName("GET /role/USER - Obtener usuarios con solo ROLE_USER")
     void whenGetUsersWithOnlyRoleUser_thenReturnUsersList() throws Exception {
-        // Given
         List<UserResponseDTO> roleUsers = Arrays.asList(testUserResponse);
         given(userService.findByRole(ERole.USER)).willReturn(roleUsers);
 
-        // When & Then
-        mockMvc.perform(get("/role/users"))
+        mockMvc.perform(get("/role/USER"))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -299,9 +274,8 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("GET /role/employee - Obtener usuarios admin y boss")
+    @DisplayName("GET /employees - Obtener usuarios admin y boss")
     void whenGetAdminAndBossUsers_thenReturnUsersList() throws Exception {
-        // Given
         UserResponseDTO adminUser = UserResponseDTO.builder()
                 .id(2L)
                 .name("Admin User")
@@ -312,8 +286,7 @@ class UserControllerTest {
         List<UserResponseDTO> adminBossUsers = Arrays.asList(adminUser);
         given(userService.findEmployees()).willReturn(adminBossUsers);
 
-        // When & Then
-        mockMvc.perform(get("/role/employee"))
+        mockMvc.perform(get("/employees"))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))

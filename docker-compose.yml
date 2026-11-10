@@ -1,0 +1,252 @@
+services:
+  # ============================================================================
+  # 1. BASE DE DATOS MYSQL (Opcional si usas Base de Datos en la Nube en .env)
+  # ============================================================================
+  mysql-db:
+    image: mysql:8.0
+    container_name: unitec-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitec-net
+
+  # ============================================================================
+  # 2. EUREKA SERVER (Service Discovery :8761)
+  # ============================================================================
+  eureka-server:
+    build:
+      context: ./microservices/eureka-server
+      dockerfile: Dockerfile
+    container_name: unitec-eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitec-net
+
+  # ============================================================================
+  # 3. MICROSERVICIOS DE DOMINIO
+  # ============================================================================
+  user-service:
+    build:
+      context: ./microservices/user-service
+      dockerfile: Dockerfile
+    container_name: unitec-user-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      PORT: 8081
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: user-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_USERS: ${DB_NAME_USERS:-db_unitec}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-dediegosc@gmail.com}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-btsyzftezshtmoiq}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    networks:
+      - unitec-net
+
+  auth-service:
+    build:
+      context: ./microservices/auth-service
+      dockerfile: Dockerfile
+    container_name: unitec-auth-service
+    ports:
+      - "9100:9100"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      user-service:
+        condition: service_started
+    environment:
+      PORT: 9100
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: auth-service
+      AUTH_ISSUER_URI: http://auth-service:9100
+    networks:
+      - unitec-net
+
+  product-service:
+    build:
+      context: ./microservices/product-service
+      dockerfile: Dockerfile
+    container_name: unitec-product-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      PORT: 8082
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: product-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_PRODUCTS: ${DB_NAME_PRODUCTS:-db_unitec}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    networks:
+      - unitec-net
+
+  cita-service:
+    build:
+      context: ./microservices/cita-service
+      dockerfile: Dockerfile
+    container_name: unitec-cita-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      PORT: 8083
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: cita-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_CITAS: ${DB_NAME_CITAS:-citas_unitec}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    networks:
+      - unitec-net
+
+  invoice-service:
+    build:
+      context: ./microservices/invoice-service
+      dockerfile: Dockerfile
+    container_name: unitec-invoice-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+      product-service:
+        condition: service_started
+    environment:
+      PORT: 8084
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: invoice-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_INVOICE: ${DB_NAME_INVOICE:-invoice_db}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    networks:
+      - unitec-net
+
+  order-service:
+    build:
+      context: ./microservices/order-service
+      dockerfile: Dockerfile
+    container_name: unitec-order-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      PORT: 8085
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: order-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_ORDERS: ${DB_NAME_ORDERS:-orders_unitec}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    networks:
+      - unitec-net
+
+  sales-service:
+    build:
+      context: ./microservices/sales-service
+      dockerfile: Dockerfile
+    container_name: unitec-sales-service
+    depends_on:
+      eureka-server:
+        condition: service_started
+    environment:
+      PORT: 8086
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      EUREKA_INSTANCE_IP: sales-service
+      DB_HOST: ${DB_HOST:-mysql-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      DB_NAME_SALES: ${DB_NAME_SALES:-sales_unitec}
+      DB_NAME_ORDERS: ${DB_NAME_ORDERS:-orders_unitec}
+      DB_NAME_INVOICE: ${DB_NAME_INVOICE:-invoice_db}
+      DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    networks:
+      - unitec-net
+
+  # ============================================================================
+  # 4. API GATEWAY (:8090)
+  # ============================================================================
+  api-gateway:
+    build:
+      context: ./microservices/api-gateway
+      dockerfile: Dockerfile
+    container_name: unitec-api-gateway
+    ports:
+      - "8090:8090"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    environment:
+      PORT: 8090
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      AUTH_ISSUER_URI: http://auth-service:9100
+      GATEWAY_PUBLIC_URL: http://localhost:8090
+    networks:
+      - unitec-net
+
+  # ============================================================================
+  # 5. FRONTEND REACT + NGINX (:5173 -> :80)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./FRONTEND
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8090}
+    container_name: unitec-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - unitec-net
+
+volumes:
+  mysql_data:
+
+networks:
+  unitec-net:
+    driver: bridge

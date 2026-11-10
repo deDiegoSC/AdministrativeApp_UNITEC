@@ -1,0 +1,122 @@
+name: CI/CD Pipeline - AdministrativeApp UNITEC
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - 'try/**'
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  workflow_dispatch:
+
+jobs:
+  # ============================================================================
+  # JOB 1: Integración Continua del Frontend (React 19 + Vite)
+  # ============================================================================
+  frontend-ci:
+    name: "Frontend React (Build & Check)"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./FRONTEND
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ./FRONTEND/package-lock.json
+
+      - name: Instalar dependencias limpias
+        run: npm ci
+
+      - name: Compilar bundle de producción (Vite)
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:8090
+
+      - name: Subir artefacto compilado del Frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: ./FRONTEND/dist
+          retention-days: 7
+
+  # ============================================================================
+  # JOB 2: Integración Continua de Microservicios (Matriz Paralela Java 21)
+  # ============================================================================
+  backend-ci:
+    name: "Microservicio: ${{ matrix.service }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - eureka-server
+          - api-gateway
+          - auth-service
+          - user-service
+          - product-service
+          - cita-service
+          - invoice-service
+          - order-service
+          - sales-service
+    defaults:
+      run:
+        working-directory: ./microservices/${{ matrix.service }}
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Dar permisos de ejecución a Maven Wrapper
+        run: chmod +x mvnw
+
+      - name: Compilar código y tests del microservicio
+        run: ./mvnw test-compile -B
+
+      - name: Ejecutar suite de tests (Unitarios + Integración H2 en user-service)
+        if: matrix.service == 'user-service'
+        run: ./mvnw test -B
+
+      - name: Empaquetar JAR ejecutable de producción
+        run: ./mvnw package -DskipTests -B
+
+      - name: Subir artefacto JAR (${{ matrix.service }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar-${{ matrix.service }}
+          path: ./microservices/${{ matrix.service }}/target/*.jar
+          retention-days: 7
+
+  # ============================================================================
+  # JOB 3: Validación de Orquestación Docker Compose
+  # ============================================================================
+  docker-validate:
+    name: "Validar Docker Compose & Contenedores"
+    runs-on: ubuntu-latest
+    needs: [frontend-ci, backend-ci]
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis y red de docker-compose.yml
+        run: docker compose config -q
+
+      - name: Construir imagen Docker de muestra (Frontend + Eureka)
+        run: |
+          docker compose build frontend eureka-server
