@@ -10,9 +10,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -23,6 +25,9 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private EmailService emailService;
+
     @Override
     @Transactional(readOnly = true)
     public List<UserResponseDTO> findAll() {
@@ -31,7 +36,6 @@ public class UserServiceImpl implements UserService {
                 .toList();
     }
 
-
     @Override
     @Transactional(readOnly = true)
     public UserResponseDTO findById(Long id) {
@@ -39,10 +43,11 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
         return convertToResponseDTO(user);
     }
+
     @Override
     @Transactional
     public UserProfileResponseDTO register(UserDTO userDTO) {
-        // 1. Validaciones (Igual que en save)
+        // 1. Validaciones
         if (userRepository.findByEmail(userDTO.getEmail()).isPresent()) {
             throw new IllegalStateException("El email ya está registrado");
         }
@@ -50,31 +55,97 @@ public class UserServiceImpl implements UserService {
             throw new IllegalStateException("El DNI ya está registrado");
         }
 
-        // 2. Construir usuario FORZANDO ROL USER y ENABLED TRUE
+        // 2. Generar token de verificación
+        String verificationToken = UUID.randomUUID().toString();
+        LocalDateTime tokenExpiry = LocalDateTime.now().plusHours(24); // Expira en 24 horas
+
+        // 3. Construir usuario (SIN VERIFICAR AÚN)
         User user = User.builder()
                 .name(userDTO.getName())
                 .dni(userDTO.getDni())
                 .email(userDTO.getEmail())
                 .password(passwordEncoder.encode(userDTO.getPassword()))
                 .phone(userDTO.getPhone())
-                .role(ERole.USER) // <--- SEGURIDAD: Siempre será USER
+                .role(ERole.USER)
                 .enabled(true)
+                .emailVerified(false) // ← NO VERIFICADO INICIALMENTE
+                .verificationToken(verificationToken)
+                .verificationTokenExpiry(tokenExpiry)
                 .build();
 
         User savedUser = userRepository.save(user);
 
-        // 3. Devolver DTO limpio (Sin password, sin enabled)
+        // 4. Enviar email de verificación (asíncrono)
+        try {
+            emailService.sendVerificationEmail(
+                    savedUser.getEmail(),
+                    savedUser.getName(),
+                    verificationToken
+            );
+        } catch (Exception e) {
+            // Log el error pero no falla el registro
+            System.err.println("Error enviando email: " + e.getMessage());
+        }
+
         return convertToProfileResponseDTO(savedUser);
     }
+
+    @Override
+    @Transactional
+    public boolean verifyEmail(String token) {
+        Optional<User> userOpt = userRepository.findByVerificationToken(token);
+
+        if (userOpt.isEmpty()) {
+            return false; // Token inválido
+        }
+
+        User user = userOpt.get();
+
+        // Verificar si el token expiró
+        if (user.getVerificationTokenExpiry() != null && user.getVerificationTokenExpiry().isBefore(LocalDateTime.now())) {
+            return false; // Token expirado
+        }
+
+        // Marcar como verificado
+        user.setEmailVerified(true);
+        user.setVerificationToken(null); // Limpiar token usado
+        user.setVerificationTokenExpiry(null);
+
+        userRepository.save(user);
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public void resendVerificationEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("No existe una cuenta registrada con ese correo"));
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new IllegalStateException("Este correo electrónico ya está verificado. Ya puedes iniciar sesión.");
+        }
+
+        // Generar nuevo token
+        String newToken = UUID.randomUUID().toString();
+        user.setVerificationToken(newToken);
+        user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(24));
+
+        userRepository.save(user);
+
+        // Reenviar email
+        try {
+            emailService.sendVerificationEmail(user.getEmail(), user.getName(), newToken);
+        } catch (Exception e) {
+            throw new RuntimeException("Error al enviar email de verificación");
+        }
+    }
+
     @Override
     @Transactional
     public UserResponseDTO save(UserDTO userDTO) {
-        // Verificar si el email ya existe
         if (userRepository.findByEmail(userDTO.getEmail()).isPresent()) {
             throw new IllegalStateException("El email ya está registrado");
         }
-
-        // Verificar si el DNI ya existe
         if (userRepository.findByDni(userDTO.getDni()).isPresent()) {
             throw new IllegalStateException("El DNI ya está registrado");
         }
@@ -87,6 +158,7 @@ public class UserServiceImpl implements UserService {
                 .phone(userDTO.getPhone())
                 .role(userDTO.getRole() != null ? userDTO.getRole() : ERole.USER)
                 .enabled(true)
+                .emailVerified(true) // Creado desde administración: verificado por defecto
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -99,7 +171,6 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
 
-        // Actualizar solo los campos que no sean null
         if (userUpdateDTO.getName() != null) {
             user.setName(userUpdateDTO.getName());
         }
@@ -169,22 +240,6 @@ public class UserServiceImpl implements UserService {
                 .toList();
     }
 
-
-
-    private UserResponseDTO convertToResponseDTO(User user) {
-        return UserResponseDTO.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .dni(user.getDni())
-                .email(user.getEmail())
-                .password(user.getPassword())
-                .phone(user.getPhone())
-                .enabled(user.getEnabled())
-                .role(user.getRole())
-                .dateC(user.getDateC())
-                .build();
-    }
-    //CONTAR USUARIOS
     @Override
     @Transactional(readOnly = true)
     public long getTotalUsersCount() {
@@ -203,31 +258,22 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
 
-        // 1. Lógica de cambio de contraseña (Prioritaria)
         if (profileDTO.getNewPassword() != null && !profileDTO.getNewPassword().isBlank()) {
-            // Validar que envió la contraseña actual
             if (profileDTO.getCurrentPassword() == null || profileDTO.getCurrentPassword().isBlank()) {
                 throw new IllegalArgumentException("Para cambiar la contraseña, debe ingresar su contraseña actual");
             }
-
-            // Validar que la contraseña actual coincida con la de la BD
             if (!passwordEncoder.matches(profileDTO.getCurrentPassword(), user.getPassword())) {
                 throw new IllegalArgumentException("La contraseña actual es incorrecta");
             }
-
-            // Si todo está bien, encriptamos y guardamos la nueva
             user.setPassword(passwordEncoder.encode(profileDTO.getNewPassword()));
         }
 
-        // 2. Actualizar otros datos (Nombre, Email, Teléfono)
         if (profileDTO.getName() != null) {
             user.setName(profileDTO.getName());
         }
-
         if (profileDTO.getPhone() != null) {
             user.setPhone(profileDTO.getPhone());
         }
-
         if (profileDTO.getEmail() != null && !profileDTO.getEmail().equals(user.getEmail())) {
             Optional<User> existingEmail = userRepository.findByEmail(profileDTO.getEmail());
             if (existingEmail.isPresent()) {
@@ -239,6 +285,7 @@ public class UserServiceImpl implements UserService {
         User updatedUser = userRepository.save(user);
         return convertToResponseDTO(updatedUser);
     }
+
     @Override
     @Transactional(readOnly = true)
     public UserProfileResponseDTO getUserProfileById(Long id) {
@@ -246,6 +293,22 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con id: " + id));
         return convertToProfileResponseDTO(user);
     }
+
+    private UserResponseDTO convertToResponseDTO(User user) {
+        return UserResponseDTO.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .dni(user.getDni())
+                .email(user.getEmail())
+                .password(user.getPassword())
+                .phone(user.getPhone())
+                .enabled(user.getEnabled())
+                .emailVerified(user.getEmailVerified())
+                .role(user.getRole())
+                .dateC(user.getDateC())
+                .build();
+    }
+
     private UserProfileResponseDTO convertToProfileResponseDTO(User user) {
         return UserProfileResponseDTO.builder()
                 .id(user.getId())
@@ -255,8 +318,6 @@ public class UserServiceImpl implements UserService {
                 .phone(user.getPhone())
                 .role(user.getRole())
                 .dateC(user.getDateC())
-                // NO mapeamos password ni enabled
                 .build();
     }
-
 }

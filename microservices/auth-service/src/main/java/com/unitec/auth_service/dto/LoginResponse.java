@@ -19,7 +19,9 @@ public class LoginResponse {
     private String type = "Bearer";
 
     private Long id;
+    private String name;
     private String email;
+    private Boolean enabled;
     private List<String> roles;
     private Long expiresIn;
 }

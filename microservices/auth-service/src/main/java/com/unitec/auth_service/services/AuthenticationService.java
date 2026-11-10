@@ -4,11 +4,12 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.unitec.auth_service.dto.LoginRequest;
 import com.unitec.auth_service.dto.LoginResponse;
-import com.unitec.auth_service.security.CustomUserDetails; // Asegúrate de importar esto
+import com.unitec.auth_service.security.CustomUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -36,40 +37,48 @@ public class AuthenticationService {
     public LoginResponse authenticate(LoginRequest request) {
         logger.info("Intentando autenticar usuario: {}", request.getEmail());
 
-        // 1. Cargamos el usuario (que ahora devuelve CustomUserDetails)
-        UserDetails userDetails = userService.loadUserByUsername(request.getEmail());
+        try {
+            // 1. Cargamos el usuario (lanzará DisabledException si no está verificado)
+            UserDetails userDetails = userService.loadUserByUsername(request.getEmail());
 
-        // 2. Validaciones
-        if (!passwordEncoder.matches(request.getPassword(), userDetails.getPassword())) {
-            logger.error("Contraseña incorrecta para usuario: {}", request.getEmail());
-            throw new BadCredentialsException("Credenciales inválidas");
+            // 2. Validación de contraseña
+            if (!passwordEncoder.matches(request.getPassword(), userDetails.getPassword())) {
+                logger.error("Contraseña incorrecta para usuario: {}", request.getEmail());
+                throw new BadCredentialsException("Credenciales inválidas");
+            }
+
+            // 3. Validación de usuario habilitado
+            if (!userDetails.isEnabled()) {
+                logger.error("Usuario deshabilitado: {}", request.getEmail());
+                throw new BadCredentialsException("Usuario deshabilitado");
+            }
+
+            // 4. Si llegamos aquí, todo está OK - Generamos token
+            CustomUserDetails customUser = (CustomUserDetails) userDetails;
+            String token = generateToken(customUser);
+
+            var roles = customUser.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .collect(Collectors.toList());
+
+            logger.info("Autenticación exitosa para usuario: {} (ID: {})", request.getEmail(), customUser.getId());
+
+            return LoginResponse.builder()
+                    .token(token)
+                    .type("Bearer")
+                    .id(customUser.getId())
+                    .name(customUser.getName())
+                    .email(customUser.getUsername())
+                    .enabled(customUser.isEnabled())
+                    .roles(roles)
+                    .expiresIn(7200L)
+                    .build();
+
+        } catch (DisabledException e) {
+            // Capturamos específicamente el error de email no verificado
+            logger.error("Email no verificado para: {}", request.getEmail());
+            throw e;
         }
-        if (!userDetails.isEnabled()) {
-            logger.error("Usuario deshabilitado: {}", request.getEmail());
-            throw new BadCredentialsException("Usuario deshabilitado");
-        }
-
-        // 3. Hacemos el casting para poder acceder al ID
-        CustomUserDetails customUser = (CustomUserDetails) userDetails;
-
-        // 4. Generamos el token pasando el usuario personalizado
-        String token = generateToken(customUser);
-
-        var roles = customUser.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList());
-
-        logger.info("Autenticación exitosa para usuario: {} (ID: {})", request.getEmail(), customUser.getId());
-
-        // 5. Construimos la respuesta incluyendo el ID
-        return LoginResponse.builder()
-                .token(token)
-                .type("Bearer")
-                .id(customUser.getId()) // <--- Agregamos el ID a la respuesta JSON
-                .email(customUser.getUsername())
-                .roles(roles)
-                .expiresIn(7200L) // 2 horas
-                .build();
     }
 
     private String generateToken(CustomUserDetails userDetails) {
@@ -80,20 +89,19 @@ public class AuthenticationService {
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toList());
 
-        // 6. Agregamos el "userId" dentro de los claims del Token
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("http://127.0.0.1:9100") // Ojo: Asegúrate que este issuer coincida con tu config
+                .issuer("http://127.0.0.1:9100")
                 .issuedAt(now)
                 .expiresAt(expiry)
                 .subject(userDetails.getUsername())
-                .claim("userId", userDetails.getId()) // <--- AQUÍ VA EL ID DENTRO DEL TOKEN
+                .claim("userId", userDetails.getId())
+                .claim("name", userDetails.getName() != null ? userDetails.getName() : "")
                 .claim("email", userDetails.getUsername())
                 .claim("roles", roles)
                 .claim("scope", "read write")
                 .build();
 
         var encoderParameters = JwsHeader.with(() -> "RS256").build();
-
         JwtEncoder encoder = new NimbusJwtEncoder(jwkSource);
 
         return encoder.encode(JwtEncoderParameters.from(encoderParameters, claims)).getTokenValue();

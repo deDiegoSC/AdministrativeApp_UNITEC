@@ -1,13 +1,27 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
-
-// -------------------------------------------------------------------------
-// ⚠️ PASO 1: DESCOMENTA TUS IMPORTACIONES REALES Y BORRA LAS VARIABLES DUMMY
-// -------------------------------------------------------------------------
 
 import { getAllCitas, createCita, updateCita, deleteCita, roleCita, payCita } from '../../services/citasService';
 import { getAllUsers } from '../../services/userService';
 
+// Prioridad de ordenamiento solicitada:
+// 1. En progreso (IN_REVIEW), 2. Aprobado (APPROVED), 3. Pagado (PAID), 4. Completado (COMPLETED), 5. Rechazado (REJECTED)
+const STATUS_ORDER = {
+  IN_REVIEW: 1,
+  APPROVED: 2,
+  PAID: 3,
+  COMPLETED: 4,
+  REJECTED: 5
+};
+
+const sortCitasByPriority = (list) => {
+  return [...list].sort((a, b) => {
+    const orderA = STATUS_ORDER[a.status] || 99;
+    const orderB = STATUS_ORDER[b.status] || 99;
+    if (orderA !== orderB) return orderA - orderB;
+    return new Date(b.requestedDate || 0) - new Date(a.requestedDate || 0);
+  });
+};
 
 // Formularios vacíos
 const emptyForm = {
@@ -32,7 +46,16 @@ const emptyApprovalForm = {
 
 export default function CitasPage() {
   const [citas, setCitas] = useState([]);
+  const [allCitasCount, setAllCitasCount] = useState([]);
   const [clientes, setClientes] = useState([]);
+  const [loadingCitas, setLoadingCitas] = useState(false);
+
+  // --- ESTADOS DE FILTROS ---
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [dateFilterMode, setDateFilterMode] = useState('ALL'); // 'ALL' | 'SINGLE' | 'RANGE'
+  const [singleDate, setSingleDate] = useState('');
+  const [rangeStart, setRangeStart] = useState('');
+  const [rangeEnd, setRangeEnd] = useState('');
 
   // --- REFERENCIAS DE MODALES ---
   const modalRef = useRef(null);
@@ -47,15 +70,12 @@ export default function CitasPage() {
   const paymentCodeModalRef = useRef(null);
   const [paymentCodeModalInstance, setPaymentCodeModalInstance] = useState(null);
 
-
   // --- ESTADOS LOCALES ---
   const [formData, setFormData] = useState(emptyForm);
   const [modalMode, setModalMode] = useState('create');
   
   const [approvalData, setApprovalData] = useState(emptyApprovalForm);
-  
   const [statusUpdateData, setStatusUpdateData] = useState({ status: 'PAID' });
-  
   const [paymentCodeData, setPaymentCodeData] = useState({ paymentCode: '' });
 
   const [selectedCitaId, setSelectedCitaId] = useState(null);
@@ -76,27 +96,87 @@ export default function CitasPage() {
 
   useEffect(() => { loadData(); }, []);
 
+  // Construye los parámetros ISO para cita-service según los filtros activos
+  const buildFilterParams = (overrideStatus = statusFilter, overrideMode = dateFilterMode, overrideSingle = singleDate, overrideStart = rangeStart, overrideEnd = rangeEnd) => {
+    const params = {};
+    if (overrideStatus && overrideStatus !== 'ALL') {
+      params.status = overrideStatus;
+    }
+    if (overrideMode === 'SINGLE' && overrideSingle) {
+      params.startDate = `${overrideSingle}T00:00:00`;
+      params.endDate = `${overrideSingle}T23:59:59`;
+    } else if (overrideMode === 'RANGE') {
+      if (overrideStart) params.startDate = `${overrideStart}T00:00:00`;
+      if (overrideEnd) params.endDate = `${overrideEnd}T23:59:59`;
+    }
+    return params;
+  };
+
   const loadData = async () => {
+    setLoadingCitas(true);
     try {
       const [citasData, usersData] = await Promise.all([
         getAllCitas(),
         getAllUsers()
       ]);
-      setCitas(citasData);
+      const sorted = sortCitasByPriority(citasData);
+      setCitas(sorted);
+      setAllCitasCount(sorted);
       const soloClientes = usersData.filter(u => u.role === 'USER' || u.roles?.some(r => r.name === 'ROLE_CLIENT'));
       setClientes(soloClientes);
     } catch (error) {
       console.error(error);
       toast.error("Error al cargar datos.");
+    } finally {
+      setLoadingCitas(false);
     }
   };
 
-  const reloadCitas = async () => {
+  const reloadCitas = async (customParams = null) => {
+    setLoadingCitas(true);
     try {
-      const data = await getAllCitas();
-      setCitas(data);
-    } catch (error) { console.error(error); }
+      const params = customParams !== null ? customParams : buildFilterParams();
+      const [filteredData, allData] = await Promise.all([
+        getAllCitas(params),
+        Object.keys(params).length > 0 ? getAllCitas() : Promise.resolve(null)
+      ]);
+      const sortedFiltered = sortCitasByPriority(filteredData);
+      setCitas(sortedFiltered);
+      setAllCitasCount(allData ? sortCitasByPriority(allData) : sortedFiltered);
+    } catch (error) {
+      console.error(error);
+      toast.error("Error al filtrar las citas.");
+    } finally {
+      setLoadingCitas(false);
+    }
   };
+
+  // Dispara consulta al backend cuando cambian los filtros
+  useEffect(() => {
+    const params = buildFilterParams();
+    reloadCitas(params);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter, dateFilterMode, singleDate, rangeStart, rangeEnd]);
+
+  const handleClearFilters = () => {
+    setStatusFilter('ALL');
+    setDateFilterMode('ALL');
+    setSingleDate('');
+    setRangeStart('');
+    setRangeEnd('');
+  };
+
+  // Contadores por estado para las píldoras de filtro
+  const statusCounts = useMemo(() => {
+    return {
+      ALL: allCitasCount.length,
+      IN_REVIEW: allCitasCount.filter(c => c.status === 'IN_REVIEW').length,
+      APPROVED: allCitasCount.filter(c => c.status === 'APPROVED').length,
+      PAID: allCitasCount.filter(c => c.status === 'PAID').length,
+      COMPLETED: allCitasCount.filter(c => c.status === 'COMPLETED').length,
+      REJECTED: allCitasCount.filter(c => c.status === 'REJECTED').length,
+    };
+  }, [allCitasCount]);
 
   // --- HANDLERS: INFO GENERAL ---
   const handleFormChange = (e) => {
@@ -144,7 +224,6 @@ export default function CitasPage() {
       setApprovalData({ price: cita.price || 0, startDate: '', endDate: '' });
       if (approvalModalInstance) approvalModalInstance.show();
     } else {
-      // Sugerir el siguiente estado lógico
       const nextStatus = cita.status === 'APPROVED' ? 'PAID' : (cita.status === 'COMPLETED' ? 'PAID' : 'COMPLETED');
       setStatusUpdateData({ status: nextStatus });
       if (statusUpdateModalInstance) statusUpdateModalInstance.show();
@@ -172,7 +251,7 @@ export default function CitasPage() {
     toast.promise(roleCita(selectedCitaId, payload), {
       loading: 'Aprobando...',
       success: '¡Cita Aprobada!',
-      error: 'Error al aprobar.'
+      error: (err) => err.response?.data?.message || 'Error al aprobar.'
     }).then(() => {
       reloadCitas();
       if (approvalModalInstance) approvalModalInstance.hide();
@@ -188,7 +267,7 @@ export default function CitasPage() {
     toast.promise(roleCita(selectedCitaId, payload), {
       loading: 'Actualizando estado...',
       success: '¡Estado actualizado!',
-      error: 'Error al actualizar.'
+      error: (err) => err.response?.data?.message || 'Error al actualizar.'
     }).then(() => {
       reloadCitas();
       if (statusUpdateModalInstance) statusUpdateModalInstance.hide();
@@ -282,18 +361,19 @@ export default function CitasPage() {
   const getEstadoBadge = (estado) => {
     switch (estado) {
       case 'IN_REVIEW': return 'bg-warning text-dark';
-      case 'APPROVED': return 'bg-success text-white';
+      case 'APPROVED': return 'bg-info text-dark';
       case 'PAID': return 'bg-primary text-white';
       case 'COMPLETED': return 'bg-success text-white';
       case 'REJECTED': return 'bg-danger text-white';
       default: return 'bg-secondary text-white';
     }
   };
+
   const statusMap = {
     IN_REVIEW: 'EN PROGRESO',
     APPROVED: 'APROBADO',
     PAID: 'PAGADO',
-    COMPLETED: 'COMPLETO',
+    COMPLETED: 'COMPLETADO',
     REJECTED: 'RECHAZADO'
   };
 
@@ -319,141 +399,278 @@ export default function CitasPage() {
     color: 'white'
   };
 
+  const hasActiveFilters = statusFilter !== 'ALL' || dateFilterMode !== 'ALL';
+
   return (
     <>
       <Toaster position="top-right" />
       <div className="container-fluid position-relative py-5" style={{ zIndex: 1 }}>
 
         {/* Header */}
-        <div className="d-flex justify-content-between align-items-center mb-5 text-white">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 text-white">
           <div>
             <h1 className="h2 fw-bold ps-3 mb-1">Gestión de Citas</h1>
-            <p className="text-white-50 ps-3 mb-0">Visualiza y administra las visitas a campo.</p>
+            <p className="text-white-50 ps-3 mb-0">
+              Ordenadas por prioridad: En Progreso → Aprobado → Pagado → Completado → Rechazado
+            </p>
           </div>
           <button className="btn btn-unitec-success me-3 shadow-sm" onClick={handleCreate}>
             <i className="bi bi-plus-lg me-2"></i>Agendar Cita
           </button>
         </div>
 
-        {/* --- GRID DE CARTAS --- */}
-        <div className="row g-4">
-          {citas.map((cita) => (
-            <div key={cita.id} className="col-12 col-md-6 col-xl-4">
-              <div className="card h-100 text-white shadow-lg" style={cardStyle}>
-                <div className="card-header border-secondary bg-transparent d-flex justify-content-between align-items-center py-3">
-                  <div className="d-flex align-items-center">
-                    <div className="rounded-circle bg-white bg-opacity-10 p-2 me-2">
-                      <i className="bi bi-calendar-event fs-5"></i>
-                    </div>
-                    <span className="fw-bold fs-5">{formatDate(cita.requestedDate)}</span>
-                  </div>
-                  <span className={`badge rounded-pill ${getEstadoBadge(cita.status)}`}>
-                    {statusMap[cita.status] || cita.status}
-                  </span>
-                </div>
-
-                <div className="card-body">
-                  {/* NOMBRE DEL CLIENTE + LÓGICA DE BOTÓN/CÓDIGO PAGO */}
-                  <div className="d-flex align-items-center justify-content-between mb-1">
-                    <h5 className="card-title fw-bold mb-0 text-truncate">{cita.clientName}</h5>
-                    
-                    {/* Si está PAGADO: Mostramos el código aquí destacado */}
-                    {cita.status === 'PAID' && cita.paymentCode && (
-                       <span className="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25 ms-2">
-                          <i className="bi bi-credit-card-2-front me-1"></i>
-                          {cita.paymentCode}
-                       </span>
-                    )}
-
-                    {/* Solo si está APROBADA (APPROVED): Mostramos el botón para agregar/editar código */}
-                    {/* DESAPARECE si está PAID, COMPLETED o REJECTED */}
-                    {cita.status === 'APPROVED' && (
-                        <button 
-                            className="btn btn-sm btn-outline-secondary ms-2 p-1 px-2 border-0" 
-                            onClick={() => handleOpenPaymentCode(cita)}
-                            title={cita.paymentCode ? "Editar código de pago" : "Ingresar código de pago"}
-                        >
-                            <i className={`bi ${cita.paymentCode ? 'bi-pencil-square' : 'bi-credit-card'} text-warning`}></i>
-                        </button>
-                    )}
-                  </div>
-
-                  {/* CORREO + CÓDIGO PAGO (Si existe y NO es PAID, se muestra aquí) */}
-                  <div className="mb-3 d-flex align-items-center">
-                     <p className="text-white-50 small mb-0 me-2 text-truncate">{cita.clientEmail}</p>
-                     {cita.status !== 'PAID' && cita.paymentCode && (
-                        <small className="text-warning fst-italic">COD.({cita.paymentCode})</small>
-                     )}
-                  </div>
-
-                  <div className="mb-2">
-                    <i className="bi bi-geo-alt-fill text-unitec-accent me-2"></i>
-                    <span className="small">{cita.location}</span>
-                  </div>
-                  <div className="mb-2">
-                    <i className="bi bi-telephone-fill text-unitec-accent me-2"></i>
-                    <span className="small">{cita.clientPhone}</span>
-                  </div>
-
-                  {/* BOTÓN DESPLEGABLE DETALLES (Solo si Approved/Paid/Completed) */}
-                  {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && (
-                    <div
-                      className="mt-3 d-flex justify-content-between align-items-center p-2 rounded"
-                      style={{ backgroundColor: 'rgba(255,255,255,0.05)', cursor: 'pointer' }}
-                      onClick={() => toggleDetalleCita(cita.id)}
-                    >
-                      <span className="fw-bold text-success">
-                        <i className="bi bi-info-circle me-2"></i>DETALLES
-                      </span>
-                      <i className={`bi ${openDetalleCitaId === cita.id ? 'bi-chevron-up' : 'bi-chevron-down'} text-success`}></i>
-                    </div>
-                  )}
-
-                  {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && openDetalleCitaId === cita.id && (
-                    <div className="mt-2 p-3 rounded bg-success bg-opacity-10 border border-success border-opacity-25">
-                      <div className="d-flex justify-content-between mb-2">
-                        <small className="text-white-50">Inicio:</small>
-                        <small className="fw-bold">{formatDate(cita.startDate)}</small>
-                      </div>
-                      <div className="d-flex justify-content-between mb-2">
-                        <small className="text-white-50">Fin:</small>
-                        <small className="fw-bold">{formatDate(cita.endDate)}</small>
-                      </div>
-                      {cita.price > 0 && (
-                        <div className="d-flex justify-content-between pt-2 mt-2 border-top border-success border-opacity-25">
-                          <small className="text-white-50">Precio:</small>
-                          <small className="fw-bold text-success">S/ {cita.price.toFixed(2)}</small>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {cita.details && (
-                    <div className="mt-3 p-2 rounded bg-black bg-opacity-25 small text-white-50 fst-italic">
-                      "{cita.details}"
-                    </div>
-                  )}
-                </div>
-
-                <div className="card-footer bg-transparent border-secondary d-flex justify-content-between py-3">
-                  <button className="btn btn-outline-light btn-sm flex-grow-1 me-2" onClick={() => handleEdit(cita)}>
-                    <i className="bi bi-pencil-square me-1"></i> Editar
-                  </button>
-                  {/* BOTÓN ESTADO INTELIGENTE */}
-                  <button className="btn btn-outline-primary btn-sm flex-grow-1 me-2" onClick={() => handleStatusButtonClick(cita)}>
-                    <i className="bi bi-check-circle me-1"></i> Estado
-                  </button>
-                  <button className="btn btn-outline-danger btn-sm flex-grow-1" onClick={() => handleDelete(cita.id)}>
-                    <i className="bi bi-trash me-1"></i> Rechazar
-                  </button>
+        {/* --- BARRA DE FILTROS (ESTADO Y FECHA / RANGO DE FECHAS) --- */}
+        <div className="card text-white shadow-lg mb-4 mx-2" style={cardStyle}>
+          <div className="card-body p-3 p-md-4">
+            <div className="row g-3 align-items-end">
+              
+              {/* Filtro rápido por Estado (Píldoras) */}
+              <div className="col-12">
+                <label className="form-label text-white-50 small text-uppercase fw-bold mb-2">
+                  <i className="bi bi-funnel-fill me-1 text-unitec-accent"></i>Filtrar por Estado
+                </label>
+                <div className="d-flex flex-wrap gap-2">
+                  {[
+                    { key: 'ALL', label: 'Todas', badge: 'bg-secondary' },
+                    { key: 'IN_REVIEW', label: 'En Progreso', badge: 'bg-warning text-dark' },
+                    { key: 'APPROVED', label: 'Aprobado', badge: 'bg-info text-dark' },
+                    { key: 'PAID', label: 'Pagado', badge: 'bg-primary' },
+                    { key: 'COMPLETED', label: 'Completado', badge: 'bg-success' },
+                    { key: 'REJECTED', label: 'Rechazado', badge: 'bg-danger' },
+                  ].map((item) => {
+                    const active = statusFilter === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setStatusFilter(item.key)}
+                        className={`btn btn-sm d-flex align-items-center gap-2 ${
+                          active ? 'btn-light fw-bold text-dark shadow-sm' : 'btn-outline-light opacity-75'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <span className={`badge rounded-pill ${item.badge}`}>
+                          {statusCounts[item.key] ?? 0}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+
+              {/* Filtro por Fecha o Rango de Fechas */}
+              <div className="col-12 col-md-4 col-lg-3">
+                <label className="form-label text-white-50 small text-uppercase fw-bold mb-1">
+                  <i className="bi bi-calendar3 me-1 text-unitec-accent"></i>Filtro de Fecha
+                </label>
+                <select
+                  className="form-select form-select-sm bg-dark text-white border-secondary shadow-none"
+                  value={dateFilterMode}
+                  onChange={(e) => {
+                    setDateFilterMode(e.target.value);
+                    setSingleDate('');
+                    setRangeStart('');
+                    setRangeEnd('');
+                  }}
+                  style={transparentInputStyle}
+                >
+                  <option value="ALL" className="bg-dark text-white">Cualquier fecha</option>
+                  <option value="SINGLE" className="bg-dark text-white">Por fecha específica</option>
+                  <option value="RANGE" className="bg-dark text-white">Por rango de fechas</option>
+                </select>
+              </div>
+
+              {dateFilterMode === 'SINGLE' && (
+                <div className="col-12 col-md-4 col-lg-3">
+                  <label className="form-label text-white-50 small mb-1">Seleccionar Día</label>
+                  <input
+                    type="date"
+                    className="form-control form-control-sm shadow-none"
+                    value={singleDate}
+                    onChange={(e) => setSingleDate(e.target.value)}
+                    style={transparentInputStyle}
+                  />
+                </div>
+              )}
+
+              {dateFilterMode === 'RANGE' && (
+                <>
+                  <div className="col-12 col-sm-6 col-md-3 col-lg-3">
+                    <label className="form-label text-white-50 small mb-1">Desde</label>
+                    <input
+                      type="date"
+                      className="form-control form-control-sm shadow-none"
+                      value={rangeStart}
+                      onChange={(e) => setRangeStart(e.target.value)}
+                      style={transparentInputStyle}
+                    />
+                  </div>
+                  <div className="col-12 col-sm-6 col-md-3 col-lg-3">
+                    <label className="form-label text-white-50 small mb-1">Hasta</label>
+                    <input
+                      type="date"
+                      className="form-control form-control-sm shadow-none"
+                      value={rangeEnd}
+                      min={rangeStart || undefined}
+                      onChange={(e) => setRangeEnd(e.target.value)}
+                      style={transparentInputStyle}
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Resumen y botón Limpiar */}
+              <div className="col-12 col-md d-flex justify-content-between justify-content-md-end align-items-center gap-3 ms-auto">
+                <small className="text-white-50">
+                  Mostrando <strong className="text-white">{citas.length}</strong> cita(s)
+                </small>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-warning"
+                    onClick={handleClearFilters}
+                  >
+                    <i className="bi bi-x-circle me-1"></i>Limpiar filtros
+                  </button>
+                )}
+              </div>
+
             </div>
-          ))}
-          {citas.length === 0 && (
-            <div className="col-12 text-center py-5"><div className="text-white-50 fs-4">No hay citas programadas.</div></div>
-          )}
+          </div>
         </div>
+
+        {/* --- GRID DE CARTAS --- */}
+        {loadingCitas ? (
+          <div className="text-center py-5 text-white-50">
+            <div className="spinner-border text-light mb-2" role="status"></div>
+            <div>Cargando citas...</div>
+          </div>
+        ) : (
+          <div className="row g-4">
+            {citas.map((cita) => (
+              <div key={cita.id} className="col-12 col-md-6 col-xl-4">
+                <div className="card h-100 text-white shadow-lg" style={cardStyle}>
+                  <div className="card-header border-secondary bg-transparent d-flex justify-content-between align-items-center py-3">
+                    <div className="d-flex align-items-center">
+                      <div className="rounded-circle bg-white bg-opacity-10 p-2 me-2">
+                        <i className="bi bi-calendar-event fs-5"></i>
+                      </div>
+                      <span className="fw-bold fs-5">{formatDate(cita.requestedDate)}</span>
+                    </div>
+                    <span className={`badge rounded-pill ${getEstadoBadge(cita.status)}`}>
+                      {statusMap[cita.status] || cita.status}
+                    </span>
+                  </div>
+
+                  <div className="card-body">
+                    {/* NOMBRE DEL CLIENTE + LÓGICA DE BOTÓN/CÓDIGO PAGO */}
+                    <div className="d-flex align-items-center justify-content-between mb-1">
+                      <h5 className="card-title fw-bold mb-0 text-truncate">{cita.clientName}</h5>
+                      
+                      {/* Si está PAGADO: Mostramos el código aquí destacado */}
+                      {cita.status === 'PAID' && cita.paymentCode && (
+                         <span className="badge bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25 ms-2">
+                            <i className="bi bi-credit-card-2-front me-1"></i>
+                            {cita.paymentCode}
+                         </span>
+                      )}
+
+                      {/* Solo si está APROBADA (APPROVED): Mostramos el botón para agregar/editar código */}
+                      {cita.status === 'APPROVED' && (
+                          <button 
+                              className="btn btn-sm btn-outline-secondary ms-2 p-1 px-2 border-0" 
+                              onClick={() => handleOpenPaymentCode(cita)}
+                              title={cita.paymentCode ? "Editar código de pago" : "Ingresar código de pago"}
+                          >
+                              <i className={`bi ${cita.paymentCode ? 'bi-pencil-square' : 'bi-credit-card'} text-warning`}></i>
+                          </button>
+                      )}
+                    </div>
+
+                    {/* CORREO + CÓDIGO PAGO (Si existe y NO es PAID, se muestra aquí) */}
+                    <div className="mb-3 d-flex align-items-center">
+                       <p className="text-white-50 small mb-0 me-2 text-truncate">{cita.clientEmail}</p>
+                       {cita.status !== 'PAID' && cita.paymentCode && (
+                          <small className="text-warning fst-italic">COD.({cita.paymentCode})</small>
+                       )}
+                    </div>
+
+                    <div className="mb-2">
+                      <i className="bi bi-geo-alt-fill text-unitec-accent me-2"></i>
+                      <span className="small">{cita.location}</span>
+                    </div>
+                    <div className="mb-2">
+                      <i className="bi bi-telephone-fill text-unitec-accent me-2"></i>
+                      <span className="small">{cita.clientPhone}</span>
+                    </div>
+
+                    {/* BOTÓN DESPLEGABLE DETALLES (Solo si Approved/Paid/Completed) */}
+                    {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && (
+                      <div
+                        className="mt-3 d-flex justify-content-between align-items-center p-2 rounded"
+                        style={{ backgroundColor: 'rgba(255,255,255,0.05)', cursor: 'pointer' }}
+                        onClick={() => toggleDetalleCita(cita.id)}
+                      >
+                        <span className="fw-bold text-success">
+                          <i className="bi bi-info-circle me-2"></i>DETALLES
+                        </span>
+                        <i className={`bi ${openDetalleCitaId === cita.id ? 'bi-chevron-up' : 'bi-chevron-down'} text-success`}></i>
+                      </div>
+                    )}
+
+                    {['APPROVED', 'PAID', 'COMPLETED'].includes(cita.status) && openDetalleCitaId === cita.id && (
+                      <div className="mt-2 p-3 rounded bg-success bg-opacity-10 border border-success border-opacity-25">
+                        <div className="d-flex justify-content-between mb-2">
+                          <small className="text-white-50">Inicio:</small>
+                          <small className="fw-bold">{formatDate(cita.startDate)}</small>
+                        </div>
+                        <div className="d-flex justify-content-between mb-2">
+                          <small className="text-white-50">Fin:</small>
+                          <small className="fw-bold">{formatDate(cita.endDate)}</small>
+                        </div>
+                        {cita.price > 0 && (
+                          <div className="d-flex justify-content-between pt-2 mt-2 border-top border-success border-opacity-25">
+                            <small className="text-white-50">Precio:</small>
+                            <small className="fw-bold text-success">S/ {cita.price.toFixed(2)}</small>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {cita.details && (
+                      <div className="mt-3 p-2 rounded bg-black bg-opacity-25 small text-white-50 fst-italic">
+                        "{cita.details}"
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="card-footer bg-transparent border-secondary d-flex justify-content-between py-3">
+                    <button className="btn btn-outline-light btn-sm flex-grow-1 me-2" onClick={() => handleEdit(cita)}>
+                      <i className="bi bi-pencil-square me-1"></i> Editar
+                    </button>
+                    {/* BOTÓN ESTADO INTELIGENTE */}
+                    <button className="btn btn-outline-primary btn-sm flex-grow-1 me-2" onClick={() => handleStatusButtonClick(cita)}>
+                      <i className="bi bi-check-circle me-1"></i> Estado
+                    </button>
+                    <button className="btn btn-outline-danger btn-sm flex-grow-1" onClick={() => handleDelete(cita.id)}>
+                      <i className="bi bi-trash me-1"></i> Rechazar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {citas.length === 0 && (
+              <div className="col-12 text-center py-5">
+                <div className="text-white-50 fs-5 mb-2">No se encontraron citas con los filtros seleccionados.</div>
+                {hasActiveFilters && (
+                  <button className="btn btn-sm btn-outline-light" onClick={handleClearFilters}>
+                    Ver todas las citas
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* --- MODAL 1: INFO GENERAL --- */}
@@ -565,7 +782,7 @@ export default function CitasPage() {
                     style={transparentInputStyle}
                 >
                     <option value="PAID">PAGADO (PAID)</option>
-                    <option value="COMPLETED">COMPLETO (COMPLETED)</option>
+                    <option value="COMPLETED">COMPLETADO (COMPLETED)</option>
                 </select>
                 {statusUpdateData.status === 'PAID' && (
                     <div className="alert alert-info py-2 small">

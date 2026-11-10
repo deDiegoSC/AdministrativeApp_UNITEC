@@ -21,5 +21,9 @@ public interface UserService {
     long getActiveUsersCount();
     UserProfileResponseDTO getUserProfileById(Long id);
     UserProfileResponseDTO register(UserDTO userDTO);
+
+    boolean verifyEmail(String token);
+
+    void resendVerificationEmail(String email);
 }
 

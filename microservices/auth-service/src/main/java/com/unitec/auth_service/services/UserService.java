@@ -1,10 +1,12 @@
 package com.unitec.auth_service.services;
 
 import com.unitec.auth_service.models.User;
+import com.unitec.auth_service.security.CustomUserDetails;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -12,7 +14,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import com.unitec.auth_service.security.CustomUserDetails;//AGFREGADO ULTIMO
 
 import java.util.*;
 
@@ -33,7 +34,7 @@ public class UserService implements UserDetailsService {
         try {
             User user = client.build()
                     .get()
-                    .uri("/email/{email}", params)  // ⭐ Sin /users/ al inicio
+                    .uri("/email/{email}", params)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .bodyToMono(User.class)
@@ -42,6 +43,13 @@ public class UserService implements UserDetailsService {
             if (user == null) {
                 throw new UsernameNotFoundException("Usuario no encontrado con email: " + email);
             }
+
+            // ========== VALIDACIÓN DE EMAIL VERIFICADO ==========
+            if (user.getEmailVerified() != null && !user.getEmailVerified()) {
+                logger.error("Intento de login con email no verificado: {}", email);
+                throw new DisabledException("Debes verificar tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada.");
+            }
+            // =====================================================
 
             if (user.getPassword() == null || user.getPassword().isEmpty()) {
                 logger.error("Password es null o vacío para usuario: {}", email);
@@ -53,20 +61,7 @@ public class UserService implements UserDetailsService {
                 authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
             }
 
-            /*org.springframework.security.core.userdetails.User userDetails =
-                    new org.springframework.security.core.userdetails.User(
-                            user.getEmail(),
-                            user.getPassword(),
-                            user.getEnabled(),
-                            true,
-                            true,
-                            true,
-                            authorities
-                    );
-
-            logger.info("Se realizo el login con exito: {} con rol: {}", user.getEmail(), user.getRole());
-            return userDetails;*/
-            CustomUserDetails userDetails = new CustomUserDetails(//CAMBIOO
+            CustomUserDetails userDetails = new CustomUserDetails(
                     user.getEmail(),
                     user.getPassword(),
                     user.getEnabled(),
@@ -74,17 +69,20 @@ public class UserService implements UserDetailsService {
                     true,
                     true,
                     authorities,
-                    user.getId()
+                    user.getId(),
+                    user.getName()
             );
 
             logger.info("Se realizo el login con exito: {} (ID: {})", user.getEmail(), user.getId());
             return userDetails;
 
+        } catch (DisabledException e) {
+            // Re-lanzamos la excepción de email no verificado
+            throw e;
         } catch (Exception e) {
             String error = "Error al cargar usuario: " + e.getMessage();
             logger.error(error, e);
             throw new UsernameNotFoundException(error);
         }
     }
-
 }
