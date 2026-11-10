@@ -1,0 +1,14 @@
+# HTTPS automático (Let's Encrypt) para el dominio definido en .env (DOMAIN)
+{$DOMAIN} {
+	encode gzip
+
+	# Toda la API pasa por el gateway
+	handle /api/* {
+		reverse_proxy api-gateway:8090
+	}
+
+	# El resto es el frontend (SPA React)
+	handle {
+		reverse_proxy frontend:80
+	}
+}

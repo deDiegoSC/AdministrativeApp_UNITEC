@@ -1,0 +1,92 @@
+# ==============================================================================
+# PRODUCCIÓN — se usa SOBRE docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+# Solo Caddy (80/443) queda expuesto. MySQL, Eureka y los servicios son internos.
+# ==============================================================================
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: unitec-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Define DOMAIN en .env (ej. unitec.midominio.com)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - api-gateway
+    networks:
+      - unitec-net
+
+  mysql-db:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+
+  eureka-server:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+    ports: !reset []
+
+  user-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+      FRONTEND_URL: https://${DOMAIN}
+
+  auth-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+    ports: !reset []
+
+  product-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+
+  cita-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+
+  invoice-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+
+  order-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+
+  sales-service:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+
+  api-gateway:
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xms64m -Xmx320m -XX:+UseSerialGC}
+      GATEWAY_PUBLIC_URL: https://${DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+    ports: !reset []
+
+  frontend:
+    restart: unless-stopped
+    ports: !reset []
+    build:
+      args:
+        VITE_API_URL: https://${DOMAIN}
+
+volumes:
+  caddy_data:
+  caddy_config:
