@@ -1,0 +1,19 @@
+# Variables de entorno locales (usa .env.example como plantilla)
+.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Builds y dependencias
+target/
+node_modules/
+dist/
+
+# Reportes de tests exportados
+Test Results*.html
+
+# SO
+.DS_Store
+Thumbs.db
