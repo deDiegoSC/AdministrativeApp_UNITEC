@@ -64,6 +64,8 @@ services:
       DB_NAME_USERS: ${DB_NAME_USERS:-db_unitec}
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
       DB_PARAMS: ${DB_PARAMS:-?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+      APP_DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:-dediegosc@gmail.com}
+      APP_DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-admin09}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-dediegosc@gmail.com}
