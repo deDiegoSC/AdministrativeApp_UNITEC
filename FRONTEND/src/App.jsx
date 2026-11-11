@@ -37,11 +37,28 @@ function ScrollToTop() {
   return null;
 }
 
+// Al enfocar un campo numérico (montos, cantidades) se selecciona todo su contenido,
+// así el "0" inicial se sobrescribe al escribir en vez de quedarse pegado.
+function SelectNumberOnFocus() {
+  useEffect(() => {
+    const onFocusIn = (e) => {
+      const el = e.target;
+      if (el instanceof HTMLInputElement && el.type === 'number') {
+        setTimeout(() => el.select(), 0);
+      }
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <SelectNumberOnFocus />
         <Toaster
           position="top-right"
           reverseOrder={false}
