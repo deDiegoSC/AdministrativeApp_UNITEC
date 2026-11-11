@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getAllOrders, createOrders, updateOrders, deleteOrders } from '../../services/orderService';
 import toast from 'react-hot-toast';
+import { useSearchParams } from 'react-router-dom';
 
 const emptyForm = {
   id: null,
@@ -15,6 +16,7 @@ export default function PlanosEspecialesPage() {
   const [modalInstance, setModalInstance] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
   const [modalMode, setModalMode] = useState('create');
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     if (window.bootstrap && modalRef.current) {
@@ -22,6 +24,15 @@ export default function PlanosEspecialesPage() {
       setModalInstance(modal);
     }
   }, []);
+
+  // Llegada desde "Pedidos especiales" (botón +): abre directo el modal de crear plano
+  useEffect(() => {
+    if (modalInstance && searchParams.get('nuevo') === '1') {
+      handleCreate();
+      setSearchParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalInstance]);
 
   useEffect(() => {
     loadOrders();
