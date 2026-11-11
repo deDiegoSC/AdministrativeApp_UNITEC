@@ -30,6 +30,16 @@ const emptyImpressionForm = {
 
 const FORMAT_OPTIONS = ['A4', 'A3', 'A2', 'A1', 'A0'];
 
+// Extrae el mensaje real del backend (incluye errores de validación por campo)
+const getApiErrorMessage = (err, fallback) => {
+  const data = err?.response?.data;
+  if (data?.errors && typeof data.errors === 'object') {
+    const details = Object.values(data.errors).join(' · ');
+    if (details) return details;
+  }
+  return data?.message || fallback;
+};
+
 export default function ProductosPage() {
   const [activeTab, setActiveTab] = useState('products');
 
@@ -145,12 +155,13 @@ export default function ProductosPage() {
       .promise(action, {
         loading: 'Guardando...',
         success: '¡Producto guardado!',
-        error: 'Error al guardar',
+        error: (err) => getApiErrorMessage(err, 'Error al guardar'),
       })
       .then(() => {
         loadProducts();
         productModalInstance?.hide();
-      });
+      })
+      .catch(() => {});
   };
 
   const loadImpressions = async () => {
@@ -432,6 +443,10 @@ export default function ProductosPage() {
                     onChange={handleProductFormChange}
                     style={transparentInputStyle}
                     rows="2"
+                    required
+                    minLength={10}
+                    maxLength={500}
+                    placeholder="Mínimo 10 caracteres"
                   ></textarea>
                 </div>
                 <div className="row">
@@ -445,6 +460,7 @@ export default function ProductosPage() {
                       onChange={handleProductFormChange}
                       style={transparentInputStyle}
                       step="0.01"
+                      min="0.01"
                       required
                     />
                   </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import {
   getAllOrdersRequests,
   createOrdersRequests,
@@ -28,6 +29,7 @@ const emptyForm = {
 };
 
 export default function PedidosEspecialesPage() {
+  const navigate = useNavigate();
   const [pedidos, setPedidos] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [planos, setPlanos] = useState([]);
@@ -242,16 +244,27 @@ export default function PedidosEspecialesPage() {
       status: formData.status,
     };
 
-    const saveAction =
-      modalMode === 'create'
-        ? createOrdersRequests(dataToSend)
-        : updateOrdersRequests(formData.id, dataToSend);
+    // El backend ignora "status" en el PUT de datos: el estado se cambia por su
+    // propio endpoint (valida transiciones y registra fechas de pago/entrega).
+    const originalStatus =
+      modalMode === 'edit' ? pedidos.find((p) => p.id === formData.id)?.status : null;
+
+    const runSave = async () => {
+      if (modalMode === 'create') {
+        return createOrdersRequests(dataToSend);
+      }
+      const updated = await updateOrdersRequests(formData.id, dataToSend);
+      if (originalStatus && formData.status && formData.status !== originalStatus) {
+        await updateOrdersRequestsStatus(formData.id, { status: formData.status });
+      }
+      return updated;
+    };
 
     toast
-      .promise(saveAction, {
+      .promise(runSave(), {
         loading: 'Guardando...',
         success: modalMode === 'create' ? '¡Pedido creado!' : '¡Pedido actualizado!',
-        error: 'Error al guardar.',
+        error: (err) => err?.response?.data?.message || 'Error al guardar.',
       })
       .then(() => {
         loadPedidos();
@@ -482,21 +495,36 @@ export default function PedidosEspecialesPage() {
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label text-white-50">Plano</label>
-                    <select
-                      className="form-select bg-dark text-white border-secondary shadow-none"
-                      name="idOrder"
-                      value={formData.idOrder || ''}
-                      onChange={handlePlanChange}
-                      style={transparentInputStyle}
-                      required
-                    >
-                      <option value="">-- Selecciona un plano --</option>
-                      {allPlanos.map((plano) => (
-                        <option key={plano.id} value={plano.id}>
-                          {plano.name} - S/ {plano.price?.toFixed(2)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="input-group">
+                      <select
+                        className="form-select bg-dark text-white border-secondary shadow-none"
+                        name="idOrder"
+                        value={formData.idOrder || ''}
+                        onChange={handlePlanChange}
+                        style={transparentInputStyle}
+                        required
+                      >
+                        <option value="">-- Selecciona un plano --</option>
+                        {allPlanos.map((plano) => (
+                          <option key={plano.id} value={plano.id}>
+                            {plano.name} - S/ {plano.price?.toFixed(2)}
+                          </option>
+                        ))}
+                      </select>
+                      {modalMode === 'create' && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-light"
+                          title="Crear un plano especial nuevo"
+                          onClick={() => {
+                            if (modalInstance) modalInstance.hide();
+                            navigate('/admin/planos-especiales?nuevo=1');
+                          }}
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="col-md-6 mb-3">
